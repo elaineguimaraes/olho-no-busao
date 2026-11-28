@@ -9,7 +9,7 @@ O cidadão pergunta pelo WhatsApp ou pelo chat do site quando o próximo ônibus
 | **Time** | [PREENCHER: nome do time] |
 | **Integrantes** | Elaine Guimarães, Agatha Ribeiro, Tainá Reis e Mariana Turbiani |
 | **Trilha** | Prefeitura do Rio (Desafio 10, SMTR: Monitor Inteligente da Mobilidade) |
-| **Deploy** | [PREENCHER: https://...] |
+| **Deploy** | [https://vps-testes-olho-no-busao.araxxs.easypanel.host](https://vps-testes-olho-no-busao.araxxs.easypanel.host) (atalho: https://tinyurl.com/olhonobusao) |
 | **WhatsApp** | +55 21 99087-4921 ([wa.me/5521990874921](https://wa.me/5521990874921)) |
 | **Vídeo demo** | [PREENCHER: link, opcional] |
 
@@ -17,9 +17,9 @@ Fonte dos dados de mobilidade: **SMTR, Prefeitura do Rio de Janeiro**.
 
 ## Teste em 3 passos (jurado)
 
-1. Abra **[PREENCHER: https://.../chat]**, toque em "Quando chega meu ônibus?" e depois em "Enviar minha localização". O atendente mostra o ponto mais perto, as linhas e quando chega o próximo ônibus.
+1. Abra **https://vps-testes-olho-no-busao.araxxs.easypanel.host/chat**, toque em "Quando chega meu ônibus?" e depois em "Enviar minha localização". O atendente mostra o ponto mais perto, as linhas e quando chega o próximo ônibus.
 2. No mesmo chat, escreva "O 629 passou direto no meu ponto agora", responda o que ele perguntar, confirme e anote o protocolo (`FO-XXXXXX`).
-3. Abra **[PREENCHER: https://.../login]**, entre com o acesso de servidor que enviamos por canal privado, vá em **Denúncias**, procure o seu protocolo e veja o que o GPS achou, a recomendação da IA e o botão de decisão.
+3. Abra **https://vps-testes-olho-no-busao.araxxs.easypanel.host/login**, entre com o acesso de servidor que enviamos por canal privado, vá em **Denúncias**, procure o seu protocolo e veja o que o GPS achou, a recomendação da IA e o botão de decisão.
 
 O passo a passo completo está em [Como testar](#como-testar-jurado).
 
@@ -28,7 +28,7 @@ O passo a passo completo está em [Como testar](#como-testar-jurado).
 - **Passageiro:** cerca de **3 milhões de passageiros por dia** usam o transporte municipal do Rio, e no ponto não há informação de quando o próximo ônibus chega (SMTR, `data/builders-day-rio/mobilidade/README.md`, "A dor da cidade"). Quando o ônibus passa direto, demora ou desvia, reclamar dá trabalho (ligação, formulário, identificação) e a reclamação chega solta, sem prova.
 - **Servidor da SMTR (fiscalização):** recebe relatos sem evidência e não sabe quais priorizar. A cidade **já sabe onde cada ônibus está** (GPS da frota), mas não cruza isso com o que o passageiro vive.
 - **Como se resolve hoje:** "Atrasos, viagens que não saíram e desvios de itinerário só são apurados horas depois ou no dia seguinte. Enquanto isso, o passageiro e os aplicativos continuam vendo o horário de tabela, mesmo quando ele já não vale." (mesmo documento oficial do desafio).
-- **Quanto custa:** o custo é o tempo perdido no ponto, multiplicado por milhões de viagens por dia, e problemas de serviço apurados tarde demais para corrigir. [PREENCHER: custo em tempo ou dinheiro, só com fonte pública]
+- **Quanto custa:** o custo é o tempo perdido no ponto, multiplicado por milhões de viagens por dia, e problemas de serviço apurados tarde demais para corrigir.
 
 ## Resumo da solução
 
@@ -72,7 +72,7 @@ O detector **não** identifica "atraso" nem "viagem que não saiu" (dois tipos c
 
 ### Chat web (o caminho mais simples)
 
-Abra **[PREENCHER: https://.../chat]**. É o mesmo atendente do WhatsApp, sem cadastro.
+Abra **https://vps-testes-olho-no-busao.araxxs.easypanel.host/chat**. É o mesmo atendente do WhatsApp, sem cadastro.
 
 - **Previsão:** toque em "Quando chega meu ônibus?" e depois em "Enviar minha localização" (o navegador pede permissão). Confira o ponto encontrado, a distância, as linhas e em quantos minutos chega o próximo ônibus. Se você não estiver no Rio, o ponto "mais perto" vai ficar longe; nesse caso escreva uma coordenada da cidade, por exemplo "Estou em -22.9246, -43.2322" (região da Praça Saens Peña).
 - **Denúncia:** escreva "O 629 passou direto no meu ponto agora". Responda o que o atendente perguntar (ponto, horário). Ele pode sugerir o ônibus provável pelo GPS ("foi o ...?"). Ele mostra um resumo e só registra depois do seu "sim". Anote o protocolo (`FO-XXXXXX`).
@@ -82,11 +82,11 @@ Abra **[PREENCHER: https://.../chat]**. É o mesmo atendente do WhatsApp, sem ca
 
 Mande "oi" para **+55 21 99087-4921**. A primeira resposta avisa: "Sua denúncia é anônima: não guardamos seu número." Os passos são os mesmos do chat web (no WhatsApp, use o clipe → Localização).
 
-[PREENCHER: se o número for de teste da Meta, ele só responde a até 5 telefones cadastrados; nesse caso use o chat web, que roda o mesmo atendente]
+Se o WhatsApp não responder (número em modo de teste da Meta atende só telefones cadastrados), use o **chat web**: é o mesmo atendente.
 
 ### Portal do servidor
 
-Abra **[PREENCHER: https://.../login]** e entre com **e-mail e senha de servidor**. O acesso de demonstração foi enviado aos jurados por canal privado, junto com a entrega, como pedem as regras: o repositório é público e a senha não fica aqui. O login é pelo **Supabase Auth**; os usuários são criados só no painel do Supabase (não há cadastro aberto). A área do servidor fica em `/portal`; a página inicial (`/`), a consulta de protocolo (`/consulta`), o chat (`/chat`) e o WhatsApp são públicos e não pedem login. Nenhum dado de denúncia sai da API sem a sessão do servidor.
+Abra **https://vps-testes-olho-no-busao.araxxs.easypanel.host/login** e entre com **e-mail e senha de servidor**. O acesso de demonstração foi enviado aos jurados por canal privado, junto com a entrega, como pedem as regras: o repositório é público e a senha não fica aqui. O login é pelo **Supabase Auth**; os usuários são criados só no painel do Supabase (não há cadastro aberto). A área do servidor fica em `/portal`; a página inicial (`/`), a consulta de protocolo (`/consulta`), o chat (`/chat`) e o WhatsApp são públicos e não pedem login. Nenhum dado de denúncia sai da API sem a sessão do servidor.
 
 1. **Painel** (`/portal`): denúncias por tipo, horário e situação, e ranking de linhas e ônibus. O filtro **"Incluir dados de demonstração"** vem ligado; desligue para ver só dados reais.
 2. **Denúncias** (lista): procure o protocolo que você gerou. Use o filtro de **origem** para ver também os **alertas do GPS** (protocolo `ev-NNNN`, selo "Alerta do GPS").
@@ -258,7 +258,7 @@ O ID do veículo não é usado como característica entre dias (os códigos `SA-
 - A previsão e a verificação ao vivo dependem da API pública de GPS da SMTR: se ela ficar fora ou atrasar, as duas ficam prejudicadas.
 - A sessão de conversa fica só na memória de 1 processo (escolha de anonimato): não escala horizontalmente sem um armazenamento de sessão que também não guarde o número.
 - "Me avise" e regularidade por linha ficaram para depois.
-- [PREENCHER: limitações do WhatsApp (número de teste da Meta?)]
+- WhatsApp: se o número estiver em modo de teste da Meta, só responde a telefones cadastrados; o chat web (`/chat`) roda o mesmo atendente, sem essa limitação. O WhatsApp Web e o Desktop não exibem os botões interativos (o texto vai sempre em mensagem simples).
 
 ## Como rodar local
 
