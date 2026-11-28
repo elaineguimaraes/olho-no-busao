@@ -10,9 +10,11 @@ no instante T (datetime < T e minuto_utc < T), via app.motor.gps.disponiveis.
 from __future__ import annotations
 
 import datetime as dt
+import difflib
 import logging
 import math
 import re
+import unicodedata
 from typing import Any
 
 from pydantic import ValidationError
@@ -101,6 +103,54 @@ def ponto_mais_proximo(lat: float, lon: float) -> dict:
     ]
     if not pontos:
         return {"pontos": [], "mensagem": "Nenhum ponto de ônibus a menos de 3 km. Fora da área atendida?"}
+    return {"pontos": pontos}
+
+
+_PALAVRAS_VAZIAS = {
+    "rua", "r", "av", "avenida", "estrada", "estr", "praca", "pca", "largo", "travessa", "tv", "ponto", "parada",
+    "onibus", "perto", "frente", "esquina", "de", "da", "do", "das", "dos", "e", "o", "a", "os", "as", "no", "na",
+    "nos", "nas", "em", "ao", "com", "bairro", "estou", "to", "aqui",
+}
+_SINONIMOS = {"xv": "quinze"}  # Praça XV = Praça Quinze de Novembro no GTFS
+MIN_ACERTO = 0.5  # fração mínima das palavras do texto que aparecem no nome do ponto
+
+
+def _normalizar(texto: str) -> str:
+    sem_acento = unicodedata.normalize("NFKD", str(texto)).encode("ascii", "ignore").decode()
+    return " ".join(re.sub(r"[^a-z0-9]+", " ", sem_acento.lower()).split())
+
+
+def _nomes_normalizados(g) -> list[tuple[str, str, list[str]]]:
+    """(stop_id, nome normalizado, palavras do nome), calculado uma vez por GTFS."""
+    cache = _idx(g)
+    if "nomes" not in cache:
+        cache["nomes"] = [(sid, n, n.split()) for sid, p in g.pontos.items() if (n := _normalizar(p[0]))]
+    return cache["nomes"]
+
+
+def buscar_ponto(texto: str) -> dict:
+    """Pontos cujo nome (stop_name do GTFS) mais se parece com o texto: nome do ponto, rua, referência."""
+    consulta = _normalizar(texto)[:100]
+    palavras = [_SINONIMOS.get(p, p) for p in consulta.split() if p not in _PALAVRAS_VAZIAS] or consulta.split()
+    if not palavras:
+        return {"erro": "Escreva o nome do ponto, da rua ou de uma referência."}
+    g = _g()
+    achados = []
+    for sid, nome, tokens in _nomes_normalizados(g):
+        acertos = sum(1 for p in palavras if any(t.startswith(p) for t in tokens) or (len(p) > 3 and p in nome))
+        fracao = acertos / len(palavras)
+        if fracao >= MIN_ACERTO:
+            achados.append((fracao, difflib.SequenceMatcher(None, consulta, nome).ratio(), sid))
+    achados.sort(reverse=True)
+    if achados and achados[0][0] == 1:  # tem ponto com todas as palavras: os parciais só confundem
+        achados = [a for a in achados if a[0] == 1]
+    pontos = []
+    for _, _, sid in achados[:MAX_PONTOS]:
+        nome, lat, lon = g.pontos[sid]
+        pontos.append({"stop_id": sid, "nome": nome, "lat": round(float(lat), 6), "lon": round(float(lon), 6),
+                       "linhas": sorted({x["servico"] for x in _linhas(g, sid)})})
+    if not pontos:
+        return {"pontos": [], "mensagem": "Não achei ponto com esse nome. Peça outra referência (rua, esquina, ponto conhecido)."}
     return {"pontos": pontos}
 
 
@@ -225,6 +275,13 @@ DEFINICOES: list[dict] = [
     {"name": "ponto_mais_proximo",
      "description": "Os 3 pontos de ônibus mais próximos de uma coordenada, com distância e linhas.",
      "input_schema": {"type": "object", "properties": {"lat": _NUM, "lon": _NUM}, "required": ["lat", "lon"]}},
+    {"name": "buscar_ponto",
+     "description": "Acha até 3 pontos de ônibus pelo nome: use quando o cidadão escrever o ponto, a rua, uma "
+                    "referência ou o bairro em vez de mandar a localização. Devolve stop_id, nome, lat/lon e linhas; "
+                    "siga com prever_chegada.",
+     "input_schema": {"type": "object", "properties": {"texto": {"type": "string", "description":
+                      "O que o cidadão escreveu sobre o lugar, ex.: 'Almirante Barroso', 'Praça XV'."}},
+                      "required": ["texto"]}},
     {"name": "linhas_do_ponto",
      "description": "Linhas (servico) e destinos que param num ponto (stop_id).",
      "input_schema": {"type": "object", "properties": {"stop_id": _TXT}, "required": ["stop_id"]}},
@@ -252,6 +309,7 @@ DEFINICOES: list[dict] = [
 
 _FUNCOES = {
     "ponto_mais_proximo": ponto_mais_proximo,
+    "buscar_ponto": buscar_ponto,
     "linhas_do_ponto": linhas_do_ponto,
     "prever_chegada": prever_chegada,
     "veiculos_proximos": veiculos_proximos,

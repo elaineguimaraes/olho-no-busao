@@ -10,8 +10,13 @@ Contrato de `tratar_mensagem(msg)`:
 - Pode levantar exceção: o chamador loga e segue (a mensagem não é reprocessada).
 
 Quem responde é sempre o agente de atendimento (app/agente/atendimento.py). O histórico da conversa
-fica só em `sessao.dados["historico"]` (memória, 30 min). Sem fallback: sem chave ou com erro na API,
-o cidadão recebe só o aviso de instabilidade (MSG_INDISPONIVEL), nunca respostas fixas.
+fica só em `sessao.dados["historico"]` (memória, 30 min). Sem fallback: sem chave ou com erro na API da
+Anthropic (depois de 1 nova tentativa), o cidadão recebe só o aviso de instabilidade (MSG_INDISPONIVEL), nunca
+respostas fixas. Erro de ferramenta não chega aqui: vira {"erro": ...} para o modelo explicar.
+
+Localização: o WhatsApp não entrega sozinho (a Cloud API só recebe quando o cidadão envia). O botão nativo vai
+no máximo uma vez por conversa (`sessao.dados["pediu_localizacao"]`); depois disso, quem digita o ponto ou a rua
+é atendido pela ferramenta buscar_ponto.
 """
 from __future__ import annotations
 
@@ -71,13 +76,19 @@ async def _tratar_com_agente(msg: MensagemRecebida, sessao: sessoes.Sessao) -> b
     sessao.dados["historico"] = historico
     sessao.etapa = ETAPA_AGENTE
     for i, texto in enumerate(respostas):
-        # Se o agente pediu a localização, a última resposta ganha o botão nativo logo depois.
-        pede_local = "localiza" in texto.lower() and "localizacao" not in sessao.dados
-        if i == len(respostas) - 1 and pede_local:
+        if i == len(respostas) - 1 and _deve_pedir_localizacao(texto, sessao):
+            sessao.dados["pediu_localizacao"] = True
             await _pedir_localizacao(msg.wa_id, texto)
         else:
             await meta.enviar_texto(msg.wa_id, texto)
     return True
+
+
+def _deve_pedir_localizacao(texto: str, sessao: sessoes.Sessao) -> bool:
+    """O agente pediu a localização: o botão nativo vai junto, no máximo uma vez por conversa."""
+    if "localizacao" in sessao.dados or sessao.dados.get("pediu_localizacao"):
+        return False
+    return "localiza" in texto.lower()
 
 
 async def tratar_mensagem(msg: MensagemRecebida) -> None:

@@ -29,6 +29,7 @@ class Settings(BaseSettings):
     # IA
     anthropic_api_key: str = ""
     modelo_atendimento: str = "claude-sonnet-5-5"
+    esforco_atendimento: str = "low"  # output_config.effort do atendimento (low|medium|high); vazio = padrão do modelo
     modelo_verificador: str = "claude-haiku-5-5"  # tem de ser diferente do detector (regras)
 
     # GPS da SMTR (app/motor/aovivo.py)

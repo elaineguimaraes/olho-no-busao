@@ -1,6 +1,7 @@
 """Agente de atendimento: ferramentas (GTFS sintético, GPS falso), loop de tool_use com cliente Anthropic falso,
 fallback para o menu v0 sem chave, e o chat web /api/chat. Sem rede e sem chave real."""
 import asyncio
+import hashlib
 import json
 import logging
 from datetime import datetime, timezone
@@ -388,3 +389,197 @@ def test_chat_sem_chave_503(client, configuracao):
     configuracao(chave="")
     r = client.post("/api/chat", json={"texto": "oi"})
     assert r.status_code == 503 and "indisponível" in r.json()["detail"]
+
+
+# ---------- bug da localização: thinking preso ao prefixo, ferramentas que falham, histórico longo ----------
+
+class ErroApi(Exception):
+    """Imita um erro HTTP da SDK (tem status_code e message)."""
+
+    def __init__(self, status_code, message):
+        super().__init__(message)
+        self.status_code, self.message = status_code, message
+
+
+class ClienteComThinking(ClienteFalso):
+    """Imita a regra do Sonnet 5.5: cada resposta traz um bloco de thinking assinado com o prefixo (system, tools e
+    mensagens anteriores). Se o prefixo de um thinking reenviado mudar, a API recusa com 400 (o bug de produção)."""
+
+    recusas = 0
+
+    @staticmethod
+    def _assinar(kwargs, msgs):
+        base = [kwargs["system"], sorted(t["name"] for t in kwargs["tools"]), msgs]
+        return hashlib.sha256(json.dumps(base, sort_keys=True, ensure_ascii=False).encode()).hexdigest()
+
+    def create(self, **kwargs):
+        msgs = kwargs["messages"]
+        for i, m in enumerate(msgs):
+            for b in m["content"] if isinstance(m["content"], list) else []:
+                if b.get("type") == "thinking" and b["signature"] != self._assinar(kwargs, msgs[:i]):
+                    self.recusas += 1
+                    raise ErroApi(400, f"messages.{i}.content.0: Invalid signature in thinking block.")
+        assinatura = self._assinar(kwargs, msgs)
+        r = super().create(**kwargs)
+        return SimpleNamespace(content=[SimpleNamespace(type="thinking", thinking="", signature=assinatura), *r.content],
+                               stop_reason=r.stop_reason)
+
+
+@pytest.fixture
+def relogio(monkeypatch):
+    """Cada mensagem do cidadão chega num minuto diferente (como em produção)."""
+    minutos = iter(range(10, 60))
+    monkeypatch.setattr(atendimento, "_agora",
+                        lambda: datetime(2026, 11, 28, 14, next(minutos), tzinfo=timezone.utc).astimezone(atendimento.FUSO_RIO))
+
+
+def _sem_orfaos(hist):
+    """Todo tool_use tem tool_result logo depois, e todo tool_result tem o seu tool_use."""
+    for i, m in enumerate(hist):
+        if not isinstance(m["content"], list):
+            continue
+        usos = {b["id"] for b in m["content"] if b.get("type") == "tool_use"}
+        if usos:
+            prox = hist[i + 1]["content"] if i + 1 < len(hist) else []
+            assert usos == {b["tool_use_id"] for b in prox if b.get("type") == "tool_result"}
+        resultados = {b["tool_use_id"] for b in m["content"] if b.get("type") == "tool_result"}
+        if resultados:
+            assert i > 0 and resultados <= {b.get("id") for b in hist[i - 1]["content"]}
+
+
+def test_localizacao_depois_do_pedido_nao_vira_instabilidade(monkeypatch, envios, gtfs_sintetico, gps, relogio):
+    gps.dados = {"B1": [reg(T - 120, T - 100, 0), reg(T - 60, T - 40, 400)]}
+    cliente = ClienteComThinking([
+        texto("Me manda sua localização ou o nome do ponto."),
+        ferramenta("ponto_mais_proximo", {"lat": LAT0, "lon": lon(1900)}),
+        ferramenta("prever_chegada", {"stop_id": "P2"}, uid="tu_2"),
+        texto("O 999 chega no Ponto 2 em poucos minutos."),
+        texto("De nada!"),
+    ])
+    monkeypatch.setattr(atendimento, "criar_cliente", lambda: cliente)
+    asyncio.run(dispatcher.tratar_mensagem(_msg(texto_="quando chega o ônibus?")))
+    asyncio.run(dispatcher.tratar_mensagem(_msg(tipo=TIPO_LOCALIZACAO, lat=LAT0, lon_=lon(1900), mid="wamid.2")))
+    asyncio.run(dispatcher.tratar_mensagem(_msg(texto_="valeu", mid="wamid.3")))
+    textos = [e[2] for e in envios]
+    assert dispatcher.MSG_INDISPONIVEL not in textos and cliente.recusas == 0
+    assert textos[-2:] == ["O 999 chega no Ponto 2 em poucos minutos.", "De nada!"]
+    assert [e[0] for e in envios].count("localizacao") == 1
+    # system fixo entre turnos; o horário vai na fala do cidadão
+    assert len({json.dumps(c["system"]) for c in cliente.chamadas}) == 1
+    assert "[Agora no Rio: 28/11/2026 11:12 (UTC-3)]" in cliente.chamadas[-1]["messages"][-1]["content"]
+
+
+def test_historico_longo_com_ferramentas_e_thinking(gtfs_sintetico, relogio):
+    cliente, hist = ClienteComThinking([texto("x")]), []
+    for i in range(15):
+        cliente.roteiro = [ferramenta("linhas_do_ponto", {"stop_id": "P1"}, uid=f"t{i}"), texto(f"ok {i}")]
+        respostas, hist = atendimento.responder(hist, f"pergunta {i}", cliente=cliente)
+        assert respostas == [f"ok {i}"]
+        assert len(hist) <= atendimento.MAX_HISTORICO and atendimento._inicio_valido(hist[0])
+        _sem_orfaos(hist)
+    assert cliente.recusas == 0
+
+
+def test_ferramenta_que_levanta_vira_erro_para_o_modelo(monkeypatch, envios, gtfs_sintetico):
+    def quebrada(**_):
+        raise RuntimeError("GPS fora do ar")
+    monkeypatch.setitem(ferramentas._FUNCOES, "prever_chegada", quebrada)
+    cliente = ClienteFalso([ferramenta("prever_chegada", {"stop_id": "P1"}),
+                            texto("Não consegui consultar o GPS agora. Tenta de novo em instantes?")])
+    monkeypatch.setattr(atendimento, "criar_cliente", lambda: cliente)
+    asyncio.run(dispatcher.tratar_mensagem(_msg(texto_="quando chega no P1?")))
+    assert envios == [("texto", WA_ID, "Não consegui consultar o GPS agora. Tenta de novo em instantes?")]
+    resultado = cliente.chamadas[1]["messages"][-1]["content"][0]
+    assert resultado["is_error"] is True and "erro" in json.loads(resultado["content"])
+
+
+def test_executar_com_bug_ou_saida_estranha_nao_derruba(monkeypatch, gtfs_sintetico):
+    monkeypatch.setattr(ferramentas, "executar", lambda *a, **k: {"ids": {"B1"}, "n": np.int64(3)})
+    r = atendimento._executar({"id": "t1", "name": "linhas_do_ponto", "input": {}}, "whatsapp")
+    assert r["is_error"] is False and "B1" in r["content"]
+
+    def com_bug(*a, **k):
+        raise KeyError("bug")
+    monkeypatch.setattr(ferramentas, "executar", com_bug)
+    r = atendimento._executar({"id": "t1", "name": "linhas_do_ponto", "input": {}}, "whatsapp")
+    assert r["is_error"] is True and "erro" in json.loads(r["content"])
+
+
+def test_api_falha_uma_vez_e_tenta_de_novo():
+    cliente = ClienteFalso([RuntimeError("503"), texto("Oi! Em que posso ajudar?")])
+    respostas, _ = atendimento.responder([], "oi", cliente=cliente)
+    assert respostas == ["Oi! Em que posso ajudar?"] and len(cliente.chamadas) == 2
+
+
+def test_400_tenta_de_novo_sem_thinking():
+    historico = [{"role": "user", "content": "oi"},
+                 {"role": "assistant", "content": [{"type": "thinking", "thinking": "", "signature": "velha"},
+                                                   {"type": "text", "text": "e aí"}]}]
+    cliente = ClienteFalso([ErroApi(400, "Invalid signature in thinking block."), texto("Fala!")])
+    respostas, hist = atendimento.responder(historico, "quando chega?", cliente=cliente)
+    assert respostas == ["Fala!"]
+    assert '"thinking"' in json.dumps(cliente.chamadas[0]["messages"])
+    assert '"thinking"' not in json.dumps(cliente.chamadas[1]["messages"]) and '"thinking"' not in json.dumps(hist)
+
+
+def test_max_tokens_nao_deixa_tool_use_orfao(gtfs_sintetico):
+    cortada = SimpleNamespace(stop_reason="max_tokens", content=[
+        SimpleNamespace(type="thinking", thinking="", signature="s"),
+        SimpleNamespace(type="tool_use", id="tu_x", name="prever_chegada", input={})])
+    respostas, hist = atendimento.responder([], "oi", cliente=ClienteFalso([cortada]))
+    assert respostas == [atendimento.MSG_NO]
+    assert [b["type"] for b in hist[-1]["content"]] == ["thinking", "text"]
+    _sem_orfaos(hist)
+    vazia = SimpleNamespace(stop_reason="end_turn", content=[])
+    _, hist = atendimento.responder(hist, "oi de novo", cliente=ClienteFalso([vazia]))
+    assert hist[-1]["content"] == [{"type": "text", "text": atendimento.SEM_RESPOSTA}]
+
+
+def test_pede_localizacao_uma_vez_e_resolve_ponto_por_texto(monkeypatch, envios, gtfs_sintetico, gps):
+    cliente = ClienteFalso([texto("Me manda sua localização ou o nome do ponto.")])
+    monkeypatch.setattr(atendimento, "criar_cliente", lambda: cliente)
+    asyncio.run(dispatcher.tratar_mensagem(_msg(texto_="quando chega o 999?")))
+    cliente.roteiro = [ferramenta("buscar_ponto", {"texto": "Ponto 2"}),
+                       ferramenta("prever_chegada", {"stop_id": "P2", "servico": "999"}, uid="tu_2"),
+                       texto("Sem 999 no GPS vindo pro Ponto 2 agora. Se quiser, me manda a localização.")]
+    asyncio.run(dispatcher.tratar_mensagem(_msg(texto_="tô no Ponto 2", mid="wamid.2")))
+    assert [e[0] for e in envios].count("localizacao") == 1  # o botão não volta
+    assert envios[-1] == ("texto", WA_ID, "Sem 999 no GPS vindo pro Ponto 2 agora. Se quiser, me manda a localização.")
+    achado = json.loads(cliente.chamadas[2]["messages"][-1]["content"][0]["content"])
+    assert achado["pontos"][0]["stop_id"] == "P2" and achado["pontos"][0]["linhas"] == ["999"]
+
+
+@pytest.fixture
+def gtfs_nomes(monkeypatch):
+    nomes = {"A": "Almirante Barroso", "B": "Praça Quinze de Novembro", "C": "Rua Voluntários da Pátria",
+             "D": "Almirante Frontin", "E": "Shopping Tijuca"}
+    g = Gtfs(pontos={k: (n, -22.9 - i / 100, -43.2) for i, (k, n) in enumerate(nomes.items())},
+             tracados={}, info={}, seq={})
+    monkeypatch.setattr(motor, "gtfs", lambda: g)
+    ferramentas._indice.clear()
+    yield g
+    ferramentas._indice.clear()
+
+
+@pytest.mark.parametrize("texto_, esperado", [
+    ("Almirante Barroso", ["A"]),            # acerto completo: os parciais (Almirante Frontin) saem
+    ("praça xv", ["B"]),
+    ("rua voluntarios da patria", ["C"]),    # sem acento
+    ("tô em frente ao shopping tijuca", ["E"]),
+    ("almirante", ["A", "D"]),
+])
+def test_buscar_ponto(gtfs_nomes, texto_, esperado):
+    r = ferramentas.executar("buscar_ponto", {"texto": texto_})
+    assert sorted(p["stop_id"] for p in r["pontos"]) == esperado
+    assert {"stop_id", "nome", "lat", "lon", "linhas"} <= set(r["pontos"][0])
+
+
+def test_buscar_ponto_sem_resultado(gtfs_nomes):
+    assert ferramentas.executar("buscar_ponto", {"texto": "xyzwq"})["pontos"] == []
+    assert "erro" in ferramentas.executar("buscar_ponto", {"texto": "  "})
+
+
+def test_definicoes_e_prompt_cobrem_buscar_ponto():
+    assert {d["name"] for d in ferramentas.DEFINICOES} == set(ferramentas._FUNCOES)
+    assert "buscar_ponto" in atendimento.SISTEMA and "no máximo UMA vez" in atendimento.SISTEMA
+    assert "{agora}" not in atendimento.SISTEMA
