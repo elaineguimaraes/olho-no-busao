@@ -1,4 +1,4 @@
-# Olho no Busão · Apresentação base (versão 1)
+# Olho no Busão · Apresentação base (versão 2, 14h)
 
 Para a designer montar a apresentação final, que será projetada. Pitch de **6 minutos**. **Fala no máximo 5min30**: o roteiro soma cerca de 5min40, então corte 10 s (sugestão: slide 12), com 13 slides. A identidade visual está em `docs/IDENTIDADE.md`. **Todo número usado aqui está em `docs/apresentacao/numeros.md`, com fonte.**
 
@@ -39,27 +39,30 @@ Fluxo em 4 blocos, da esquerda para a direita:
 - *Visual:* diagrama com ícones, na cor `marca`.
 
 ## 5. Funcionalidades (40 s)
-Duas colunas: **Para o cidadão** e **Para a Prefeitura**. Cada item leva um selo de status. Confirme os selos com a Elaine às 16h45: só entra como "No ar" o que estiver funcionando na demo. Situação às 13h30 (ver "Status" em `docs/PLANO.md`): motor de previsão e regras de verificação prontos; agentes, GPS ao vivo, detector proativo e portal em andamento; regularidade e "me avise" não iniciados.
+Duas colunas: **Para o cidadão** e **Para a Prefeitura**. Cada item leva um selo. Situação às 14h, conferida no código. **Às 16h45 a Elaine confirma no deploy:** "Pronto" só vira **No ar** se funcionar na demo; se não funcionar, o item vai para "Próximo passo".
 
-| Para o cidadão (WhatsApp) | Status |
+| Para o cidadão | Selo |
 | --- | --- |
-| Previsão de chegada no ponto mais perto, a partir da localização | **[STATUS]** |
-| Denúncia anônima em conversa, com protocolo | **[STATUS]** |
-| Identificação automática do ônibus pelo GPS ("foi o D53622?") | **[STATUS]** |
-| Consulta do andamento da denúncia pelo protocolo | **[STATUS]** |
-| "Me avise quando o ônibus estiver chegando" | **[STATUS]** |
+| Previsão de chegada no ponto mais perto, a partir da localização | **Pronto** |
+| Denúncia anônima em conversa, com protocolo `FO-XXXXXX` | **Pronto** |
+| Identificação automática do ônibus pelo GPS ("foi o D53622?") | **Pronto** |
+| Consulta do andamento da denúncia pelo protocolo | **Pronto** |
+| Mesmo atendente no WhatsApp e no **chat do site** (sem cadastro, sem app) | **Pronto** |
+| "Me avise quando o ônibus estiver chegando" | **Próximo passo** |
 
-| Para a Prefeitura (portal) | Status |
+| Para a Prefeitura (portal) | Selo |
 | --- | --- |
-| Verificação automática de cada denúncia pelo GPS, com selo | **[STATUS]** |
-| Recomendação da IA e decisão do servidor registrada | **[STATUS]** |
-| Painel e ranking das linhas e dos ônibus mais denunciados | **[STATUS]** |
-| **Detector de problemas mesmo sem denúncia:** ônibus em comboio, buraco de intervalo e desvio (539 eventos no sábado 21/11) | **[STATUS]** |
-| **Regularidade de cada linha medida pelo GPS** (intervalo real × planejado; frota na rua × frota prevista) | **[STATUS]** |
-| Exportação dos eventos e das decisões | **[STATUS]** |
+| Verificação automática de cada denúncia pelo GPS, com selo e evidência | **Pronto** |
+| Recomendação de uma segunda IA e decisão do servidor registrada | **Pronto** |
+| Painel e ranking das linhas e dos ônibus mais denunciados | **Pronto** |
+| **Detector de problemas mesmo sem denúncia:** ônibus em comboio, buraco de intervalo e desvio (539 alertas no sábado 21/11) | **Pronto** |
+| **Alertas do GPS triados pela IA e decididos pelo servidor**, no mesmo fluxo das denúncias | **Hoje à tarde** |
+| Exportação dos eventos e das decisões nos formatos da SMTR | **Pronto** |
+| Mapa das denúncias no portal | **Hoje à tarde** (se der tempo; senão, Próximo passo) |
+| Regularidade de cada linha medida pelo GPS (intervalo real × planejado) | **Próximo passo** |
 
-- Selos: **No ar** (cor `sucesso`), **Hoje à tarde** (cor `alerta`), **Próximo passo** (cor `neutro`).
-- *Mensagem-chave:* a denúncia do cidadão e o GPS se confirmam. Quando os dois apontam o mesmo problema no mesmo trecho, a Prefeitura tem prova, não só reclamação.
+- Selos: **No ar** / **Pronto** (cor `sucesso`), **Hoje à tarde** (cor `alerta`), **Próximo passo** (cor `neutro`).
+- *Mensagem-chave:* a denúncia do cidadão e o GPS se confirmam. Quando os dois apontam o mesmo problema no mesmo trecho, a Prefeitura tem prova, não só reclamação. E o GPS avisa mesmo quando ninguém reclama.
 - *Visual:* ícone por funcionalidade. Os dois itens em negrito são os diferenciais: dê destaque.
 
 ## 6. Demonstração: previsão de chegada (35 s)
@@ -88,7 +91,9 @@ Duas colunas: **Para o cidadão** e **Para a Prefeitura**. Cada item leva um sel
 - Painel com denúncias por tipo, por horário e por situação.
 - **Ranking** das linhas e dos ônibus mais denunciados, ao lado da **regularidade medida pelo GPS**.
 - Detalhe da denúncia com a evidência e a recomendação da IA; o servidor decide.
+- **Alertas do GPS** (comboio, buraco de intervalo, desvio) entram na mesma fila, com o selo "Alerta do GPS": a IA recomenda e o servidor decide.
 - Exportação dos dados (eventos e decisões).
+- **Chat do site:** o mesmo atendente do WhatsApp, para quem não quer usar o WhatsApp.
 - *Visual:* print do portal. **[A PREENCHER: print]**
 
 ## 10. O que entregamos do desafio oficial (25 s)
@@ -96,7 +101,7 @@ Duas colunas: **Para o cidadão** e **Para a Prefeitura**. Cada item leva um sel
 | --- | --- | --- |
 | 1. Previsão de chegada | 90% dos casos com erro de até 2 min | **78,6%** nos 5 exemplos oficiais (3.295 de 4.193 pedidos com resposta conhecida; linha de base oficial nos mesmos exemplos: de 26,1% a 46,9%). 100% dos 42.480 pedidos do caso principal respondidos |
 | 2. Detector de eventos | Alerta em até 2 min | **539** eventos candidatos com evidência (231 comboios, 182 buracos, 126 desvios) no sábado 21/11 |
-| 3. Triagem com humano | 85% de concordância IA × operador | **[A PREENCHER]**% |
+| 3. Triagem com humano | 85% de concordância IA × operador | **[A PREENCHER]**% (denúncias e alertas do GPS decididos pelo time no dia) |
 
 - *Sobre o 78,6%:* validação honesta. O motor foi calibrado só com outros sábados (07 e 14/11), sem o dia avaliado (21/11). A nota dos casos principal e adicional é calculada pelos jurados: não cite número para eles.
 - *Visual sugerido:* barras por linha (629, 557, 483, 867, 863), nossa barra ao lado da linha de base, com a meta de 90% tracejada. Valores em `numeros.md`.
@@ -113,10 +118,10 @@ Duas colunas: **Para o cidadão** e **Para a Prefeitura**. Cada item leva um sel
 - Só usa o dado disponível no momento da previsão (regra de corte da SMTR).
 - Testamos e descartamos: corrigir a previsão pelo ritmo recente do ônibus piorou o resultado, então ficou desligado.
 - Stack: Python (FastAPI), React, Claude (Anthropic), WhatsApp Cloud API, num container com HTTPS. [A PREENCHER: onde está no ar]
-- Testes automatizados: [A PREENCHER: número final de `pytest -q`].
+- Testes automatizados: 160 às 14h [A PREENCHER: número final de `pytest -q`].
 
 ## 13. Próximos passos e encerramento (20 s)
-- Próximos passos: mapa dos pontos críticos da cidade, qualidade do GPS por operadora, integração com a central de atendimento da Prefeitura e feed aberto para apps de transporte (GTFS-realtime).
+- Próximos passos: "me avise quando chegar", regularidade de cada linha (intervalo real × planejado; frota na rua × prevista), mapa dos pontos críticos da cidade, qualidade do GPS por operadora, integração com a central de atendimento da Prefeitura e feed aberto para apps de transporte (GTFS-realtime).
 - **Teste agora:** QR code do WhatsApp e link do portal. **[A PREENCHER: QR e link]**
 - Olho no Busão · Saiba quando chega. Avise quando falha.
 
