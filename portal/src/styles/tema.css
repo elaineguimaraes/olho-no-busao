@@ -2,42 +2,42 @@
  * IDENTIDADE VISUAL · Olho no Busão
  * Fonte única das cores, fontes e raios do portal. Dona: pessoa da identidade (ver docs/IDENTIDADE.md).
  *
- * Os valores abaixo são PROVISÓRIOS. Troque os valores, nunca os nomes: as telas usam os nomes
+ * Nunca renomeie nem remova os nomes dos tokens: as telas usam os nomes
  * (bg-marca, text-texto-suave, border-borda, font-titulo...). Nome novo? Documente em docs/IDENTIDADE.md.
  * Telas e componentes NÃO usam hex nem cores cruas do Tailwind (blue-600, slate-50) para a marca.
  */
 @theme {
   /* Marca */
-  --color-marca: #1d4ed8;
-  --color-marca-escura: #1e3a8a;
-  --color-marca-clara: #dbeafe;
-  --color-destaque: #f59e0b;
+  --color-marca: #1D4ED8;
+  --color-marca-escura: #1E3A8A;
+  --color-marca-clara: #DBEAFE;
+  --color-destaque: #0E7490;
 
   /* Superfícies e texto */
-  --color-fundo: #f8fafc;
-  --color-superficie: #ffffff;
-  --color-borda: #e2e8f0;
-  --color-texto: #0f172a;
+  --color-fundo: #F8FAFC;
+  --color-superficie: #FFFFFF;
+  --color-borda: #CBD5E1;
+  --color-texto: #0F172A;
   --color-texto-suave: #475569;
-  --color-texto-invertido: #ffffff;
+  --color-texto-invertido: #FFFFFF;
 
   /* Semânticas (selos do GPS e de status) */
-  --color-sucesso: #15803d;
-  --color-sucesso-fundo: #dcfce7;
-  --color-perigo: #b91c1c;
-  --color-perigo-fundo: #fee2e2;
-  --color-alerta: #b45309;
-  --color-alerta-fundo: #fef3c7;
-  --color-neutro: #475569;
-  --color-neutro-fundo: #f1f5f9;
-  --color-demonstracao: #7c3aed;
-  --color-demonstracao-fundo: #ede9fe;
+  --color-sucesso: #166534;
+  --color-sucesso-fundo: #DCFCE7;
+  --color-perigo: #B91C1C;
+  --color-perigo-fundo: #FEE2E2;
+  --color-alerta: #92400E;
+  --color-alerta-fundo: #FEF3C7;
+  --color-neutro: #374151;
+  --color-neutro-fundo: #F3F4F6;
+  --color-demonstracao: #6D28D9;
+  --color-demonstracao-fundo: #EDE9FE;
 
   /* Tipografia */
-  --font-titulo: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  --font-texto: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-titulo: 'Plus Jakarta Sans', sans-serif;
+  --font-texto: 'Inter', sans-serif;
 
   /* Forma */
-  --radius-cartao: 0.75rem;
+  --radius-cartao: 12px;
   --radius-selo: 9999px;
 }

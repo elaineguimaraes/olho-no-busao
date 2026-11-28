@@ -35,7 +35,7 @@ function Conteudo({ aoFechar, aoSalvar, tokenInvalido }: Omit<Props, 'aberto'>) 
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-texto/50 p-4"
       onClick={aoFechar}
       role="presentation"
     >
@@ -45,21 +45,21 @@ function Conteudo({ aoFechar, aoSalvar, tokenInvalido }: Omit<Props, 'aberto'>) 
         aria-labelledby="titulo-modal-token"
         onSubmit={enviar}
         onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-md rounded-xl bg-white p-6 shadow-xl"
+        className="w-full max-w-md rounded-cartao bg-superficie p-6 shadow-xl"
       >
-        <h2 id="titulo-modal-token" className="text-lg font-semibold">
+        <h2 id="titulo-modal-token" className="font-titulo text-lg font-semibold text-texto">
           Acesso do servidor
         </h2>
-        <p className="mt-1 text-sm text-slate-600">
+        <p className="mt-1 text-sm text-texto-suave">
           Para registrar decisões, informe o token do portal e o seu nome. Eles ficam guardados só neste navegador.
         </p>
         {tokenInvalido && (
-          <p className="mt-3 rounded-md bg-red-50 px-3 py-2 text-sm text-red-800">
+          <p className="mt-3 rounded-md bg-perigo-fundo px-3 py-2 text-sm text-perigo">
             O token informado foi recusado pela API. Confira e tente de novo.
           </p>
         )}
 
-        <label className="mt-4 block text-sm font-medium text-slate-700">
+        <label className="mt-4 block text-sm font-medium text-texto">
           Token do portal
           <input
             type="password"
@@ -68,11 +68,11 @@ function Conteudo({ aoFechar, aoSalvar, tokenInvalido }: Omit<Props, 'aberto'>) 
             autoFocus
             value={token}
             onChange={(e) => setToken(e.target.value)}
-            className="mt-1 block w-full rounded-md border border-slate-300 px-3 py-2 focus:border-blue-500 focus:outline-none"
+            className="mt-1 block w-full rounded-md border border-borda bg-superficie px-3 py-2 text-texto focus:border-marca focus:outline-none"
           />
         </label>
 
-        <label className="mt-3 block text-sm font-medium text-slate-700">
+        <label className="mt-3 block text-sm font-medium text-texto">
           Seu nome (servidor)
           <input
             type="text"
@@ -80,7 +80,7 @@ function Conteudo({ aoFechar, aoSalvar, tokenInvalido }: Omit<Props, 'aberto'>) 
             placeholder="Ex.: Ana (SMTR)"
             value={operador}
             onChange={(e) => setOperador(e.target.value)}
-            className="mt-1 block w-full rounded-md border border-slate-300 px-3 py-2 focus:border-blue-500 focus:outline-none"
+            className="mt-1 block w-full rounded-md border border-borda bg-superficie px-3 py-2 text-texto focus:border-marca focus:outline-none"
           />
         </label>
 
@@ -88,13 +88,13 @@ function Conteudo({ aoFechar, aoSalvar, tokenInvalido }: Omit<Props, 'aberto'>) 
           <button
             type="button"
             onClick={aoFechar}
-            className="rounded-md px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100"
+            className="rounded-md px-3 py-2 text-sm font-medium text-texto-suave hover:bg-neutro-fundo"
           >
             Cancelar
           </button>
           <button
             type="submit"
-            className="rounded-md bg-blue-700 px-3 py-2 text-sm font-medium text-white hover:bg-blue-800"
+            className="rounded-md bg-marca px-3 py-2 text-sm font-medium text-texto-invertido hover:bg-marca-escura"
           >
             Salvar
           </button>
