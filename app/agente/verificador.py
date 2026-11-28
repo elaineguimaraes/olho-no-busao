@@ -79,7 +79,7 @@ def interpretar(texto: str, achado: Achado) -> Optional[tuple[str, float, str]]:
         return None
     if rec not in RECOMENDACOES or not just:
         return None
-    # travas da política: dado insuficiente nunca vira improcedente; o que o GPS não mede é inconclusivo
+    # travas da política: dado insuficiente nunca vira improcedente; o que o GPS não mede é recomendado para fiscalizar
     if achado.resultado == "nao_verificavel" and rec != "fiscalizar":
         rec, just = "fiscalizar", just + " (Ajustado: o GPS não mede este tipo de relato; cabe vistoria do veículo.)"
     elif achado.resultado == "inconclusiva" and rec == "improcedente":
@@ -122,7 +122,7 @@ def triar(denuncia: dict, achado: Achado, chamar: Callable[[str, str], str] | No
             continue
         if lido is not None:
             rec, conf, just = lido
-            # o que o GPS não mede (lotação, conservação, conduta) sempre vira ação de fiscalização
+            # o que o GPS não mede (lotação, conservação, conduta) é sempre recomendado para fiscalizar (a ação só abre se o servidor enviar)
             if denuncia.get("tipo") in TIPOS_FISCALIZAR and rec != "fiscalizar":
                 rec, just = "fiscalizar", just + " (Ajustado: relato que o GPS não mede; cabe vistoria do veículo.)"
             return Triagem(rec, conf, just, modelo=cfg.modelo_verificador)
