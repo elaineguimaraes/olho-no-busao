@@ -58,7 +58,7 @@ Duas colunas: **Para o cidadão** e **Para a Prefeitura**. Cada item leva um sel
 | **Detector de problemas mesmo sem denúncia:** ônibus em comboio, buraco de intervalo e desvio (539 alertas no sábado 21/11) | **Pronto** |
 | **Alertas do GPS triados pela IA e decididos pelo servidor**, no mesmo fluxo das denúncias, com selo "Alerta do GPS" | **Pronto** |
 | Exportação dos eventos e das decisões nos formatos da SMTR | **Pronto** |
-| Mapa das denúncias no portal | **Hoje à tarde** (se der tempo; senão, Próximo passo) |
+| Mapa das denúncias no portal | **Pronto** |
 | Regularidade de cada linha medida pelo GPS (intervalo real × planejado) | **Próximo passo** |
 
 - Selos: **No ar** / **Pronto** (cor `sucesso`), **Hoje à tarde** (cor `alerta`), **Próximo passo** (cor `neutro`).

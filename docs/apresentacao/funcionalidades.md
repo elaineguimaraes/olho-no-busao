@@ -71,7 +71,8 @@ O cidadão pergunta "quando chega?" ou denuncia o ônibus, de forma anônima, pe
 ### 12. Exportação nos formatos da SMTR · **Pronto**
 - Eventos e decisões em CSV, no formato do desafio. Só dados reais: exemplos de demonstração nunca entram.
 
-### 13. Mapa das denúncias no portal · **Hoje à tarde** (se não ficar pronto, vira Próximo passo)
+### 13. Mapa das denúncias no portal · **Pronto**
+- Mapa da cidade com cada denúncia colorida pela situação; clique abre o detalhe.
 
 ### 14. Regularidade de cada linha (intervalo real × programado; frota na rua × prevista) · **Próximo passo**
 

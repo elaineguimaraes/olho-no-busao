@@ -63,7 +63,7 @@ Situação às 14h10, conferida no código. **Pronto** = funciona e tem teste au
 | 10 | Alertas do GPS triados pela IA e decididos pelo servidor, na mesma fila das denúncias, com o selo "Alerta do GPS" e filtro por origem (cidadão ou GPS) | Pronto |
 | 11 | Painel e ranking: denúncias por tipo, horário e situação; linhas e ônibus mais denunciados, com quantas o GPS confirmou (só denúncias de cidadãos, alertas não inflam o ranking) | Pronto |
 | 12 | Exportação de eventos e decisões em CSV no formato do desafio (dados de demonstração nunca entram) | Pronto |
-| 13 | Mapa das denúncias e botões de exportação no painel | Em construção (hoje à tarde); se não entrar no deploy, fica como próximo passo |
+| 13 | Mapa das denúncias e botões de exportação no painel | Pronto |
 | 14 | Regularidade de cada linha (intervalo real × programado, frota na rua × prevista) | Próximo passo |
 
 O detector **não** identifica "atraso" nem "viagem que não saiu" (dois tipos citados no desafio): ficaram fora.
@@ -255,7 +255,7 @@ O ID do veículo não é usado como característica entre dias (os códigos `SA-
 - O detector proativo cobre comboio, buraco de intervalo e desvio. **Atraso** e **viagem que não saiu** não foram implementados. O `eventos.csv` histórico é do sábado 21/11; o tempo até o alerta ao vivo (meta de 2 min) não foi medido.
 - A previsão e a verificação ao vivo dependem da API pública de GPS da SMTR: se ela ficar fora ou atrasar, as duas ficam prejudicadas.
 - A sessão de conversa fica só na memória de 1 processo (escolha de anonimato): não escala horizontalmente sem um armazenamento de sessão que também não guarde o número.
-- "Me avise" e regularidade por linha ficaram para depois. O mapa no painel está em construção.
+- "Me avise" e regularidade por linha ficaram para depois.
 - [PREENCHER: limitações do WhatsApp (número de teste da Meta?)]
 
 ## Como rodar local
