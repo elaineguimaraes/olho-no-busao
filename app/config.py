@@ -13,7 +13,10 @@ class Settings(BaseSettings):
     app_env: str = "dev"  # dev | prod
     database_url: str = "sqlite:///./var/app.db"
     portal_origin: str = "http://localhost:5173"  # origem do portal liberada no CORS
-    portal_admin_token: str = "troque-me"  # token simples para as ações do servidor no portal
+    portal_admin_token: str = "troque-me"  # token estático só para scripts e testes (o portal usa o Supabase Auth)
+    # Supabase Auth: login dos servidores no portal. O backend valida o access_token em /auth/v1/user.
+    supabase_url: str = ""  # https://<projeto>.supabase.co
+    supabase_anon_key: str = ""  # chave anon (pública), a mesma do VITE_SUPABASE_ANON_KEY
 
     # Meta Cloud API (WhatsApp)
     meta_phone_number: str = ""  # número exibido, E.164 sem "+", ex.: 5521900001234

@@ -10,7 +10,10 @@ Fonte da verdade entre o backend e o portal. **Mudou um campo? Atualize este arq
 
 ## Autenticação
 
-- **Todas as rotas do portal** (leituras de denúncias, painel, mapa, exportação e a decisão) exigem `Authorization: Bearer <PORTAL_ADMIN_TOKEN>`. Nenhum dado de denúncia sai sem token. O portal pede o token ao abrir e guarda no `localStorage`; o jurado recebe o token por canal privado.
+- **Todas as rotas do portal** (leituras de denúncias, painel, mapa, exportação e a decisão) exigem `Authorization: Bearer <token>`. Nenhum dado de denúncia sai sem token. O token aceito é:
+  - o **`access_token` do Supabase Auth** do servidor logado no portal (e-mail e senha em `/login`, via `supabase-js`). O backend confere o token em `GET {SUPABASE_URL}/auth/v1/user` (com a chave anon) e guarda o resultado por 60 s em memória, indexado pelo hash do token. Usuários são criados só no painel do Supabase: não há cadastro pela API. O jurado recebe um usuário por canal privado;
+  - o `PORTAL_ADMIN_TOKEN` estático, só para scripts e testes.
+- Token ausente, inválido, expirado ou Supabase fora do ar: `401`.
 - **Públicas (sem token):** `POST /api/denuncias`, `POST /api/chat` e `GET /api/protocolo/{protocolo}`, que devolve **só** `{"protocolo", "status"}` (sem alerta do GPS nem demonstração).
 - Em produção (`APP_ENV=prod`) a API não sobe com token vazio, `troque-me` ou com menos de 24 caracteres.
 
@@ -128,6 +131,7 @@ Corpo:
 ```
 
 - `resultado_final` aceita `procedente`, `improcedente` ou `arquivada`.
+- Com o token do Supabase, o `operador` gravado é o servidor logado (`user_metadata.nome` ou o e-mail), não o do corpo. Com o token estático, vale o `operador` do corpo.
 - Grava uma nova `Decisao`, sem apagar as anteriores (trilha de auditoria), e atualiza o `status` da denúncia para `resultado_final`.
 - Resposta: `DenunciaDetalhe` atualizado.
 

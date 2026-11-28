@@ -1,9 +1,7 @@
 """Endpoints REST do portal da Prefeitura. Contrato em docs/API.md.
 
 Rotas finas: validam a entrada e chamam app/servicos/. Todas exigem o token do portal, menos as públicas
-do cidadão: POST /denuncias e GET /protocolo/{p} (só a situação). O token aceito é:
-  - PORTAL_ADMIN_TOKEN (token estático, para compatibilidade com testes e ferramentas)
-  - JWT emitido por /api/auth/login (preferencial para servidores autenticados)
+do cidadão: POST /denuncias e GET /protocolo/{p} (só a situação).
 """
 import secrets
 from datetime import datetime
@@ -20,6 +18,7 @@ from app.schemas import (
     ProtocoloPublico, RankingLinha, RankingVeiculo,
 )
 from app.servicos import denuncias as srv
+from app.servicos import supabase_auth
 from app.servicos import exportar, painel
 from app.servicos.denuncias import POR_PAGINA_MAX, Filtros
 from app.servicos.tempo import para_utc
@@ -29,34 +28,20 @@ router = APIRouter(prefix="/api", tags=["portal"])
 Ordem = Literal["criada_em", "-criada_em", "ocorrido_em", "-ocorrido_em"]
 
 
-def _operador_do_jwt(token: str, settings: Settings) -> Optional[str]:
-    """Tenta extrair o nome do servidor do JWT. Retorna None se não for JWT válido."""
-    try:
-        from app.servicos.auth import validar_token_jwt
-        payload = validar_token_jwt(token, settings.portal_admin_token)
-        if payload:
-            return payload.get("nome")
-    except Exception:
-        pass
-    return None
-
-
 def exigir_token(authorization: Optional[str] = Header(default=None),
                  settings: Settings = Depends(get_settings)) -> Optional[str]:
-    """Valida o token (estático OU JWT). Retorna o nome do operador se vier de JWT, ou None."""
-    esperado = settings.portal_admin_token
+    """Aceita o access_token do Supabase Auth (servidor logado no portal) ou o PORTAL_ADMIN_TOKEN estático
+    (scripts e testes). Devolve o nome do servidor quando vier do Supabase, ou None no token estático.
+    """
     esquema, _, token = (authorization or "").partition(" ")
-    if not esperado or esquema.lower() != "bearer":
-        raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Token do portal ausente ou inválido",
-                            headers={"WWW-Authenticate": "Bearer"})
     token = token.strip()
-    # Tenta JWT primeiro
-    nome_jwt = _operador_do_jwt(token, settings)
-    if nome_jwt:
-        return nome_jwt  # autenticado por JWT — nome vem do token
-    # Fallback: token estático
-    if secrets.compare_digest(token, esperado):
-        return None  # autenticado pelo token estático — operador vem do corpo
+    if esquema.lower() == "bearer" and token:
+        esperado = settings.portal_admin_token
+        if esperado and secrets.compare_digest(token.encode(), esperado.encode()):
+            return None
+        operador = supabase_auth.operador_do_token(token, settings.supabase_url, settings.supabase_anon_key)
+        if operador:
+            return operador
     raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Token do portal ausente ou inválido",
                         headers={"WWW-Authenticate": "Bearer"})
 
@@ -112,12 +97,10 @@ def detalhe_denuncia(protocolo: str, session: Session = Depends(get_session)):
 
 @router.post("/denuncias/{protocolo}/decisao", response_model=DenunciaDetalhe)
 def decidir_denuncia(protocolo: str, entrada: DecisaoEntrada, session: Session = Depends(get_session),
-                     operador_jwt: Optional[str] = Depends(exigir_token)):
-    # Se autenticado por JWT, usa o nome do usuário do token; caso contrário, usa o nome do corpo
-    if operador_jwt:
-        from pydantic import BaseModel
-        # Sobrescreve o operador no corpo com o nome do usuário autenticado
-        entrada = type(entrada)(**{**entrada.model_dump(), "operador": operador_jwt})
+                     operador_logado: Optional[str] = Depends(exigir_token)):
+    # Servidor logado pelo Supabase: o operador registrado é ele (auditável), não o nome digitado no corpo.
+    if operador_logado:
+        entrada = entrada.model_copy(update={"operador": operador_logado})
     det = srv.decidir(session, protocolo, entrada)
     if det is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Denúncia não encontrada")

@@ -12,11 +12,6 @@ from typing import Optional
 from sqlmodel import Field, SQLModel
 
 
-class PerfilUsuario(str, Enum):
-    admin = "admin"
-    servidor = "servidor"
-
-
 def agora_utc() -> datetime:
     return datetime.now(timezone.utc)
 
@@ -128,19 +123,3 @@ class Decisao(SQLModel, table=True):
     operador: str  # nome do servidor (da equipe, na demo), nunca do cidadão
     observacao: str = ""
     decidido_em: datetime = Field(default_factory=agora_utc)
-
-
-class PerfilUsuario(str, Enum):
-    admin = "admin"
-    servidor = "servidor"
-
-
-class Usuario(SQLModel, table=True):
-    """Servidor da Prefeitura com acesso ao portal. NUNCA armazena dados de cidadãos."""
-    id: Optional[int] = Field(default=None, primary_key=True)
-    nome: str = Field(index=True)
-    email: str = Field(unique=True, index=True)  # e-mail institucional ou matrícula@prefeitura
-    senha_hash: str  # bcrypt/argon2 — gerado no serviço, nunca armazenado em texto puro
-    perfil: PerfilUsuario = Field(default=PerfilUsuario.servidor, index=True)
-    ativo: bool = Field(default=True, index=True)
-    criado_em: datetime = Field(default_factory=agora_utc)
