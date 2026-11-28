@@ -1,0 +1,54 @@
+import type { Resumo } from '../../api/tipos'
+import { formatarNumero } from './formatos'
+
+function Cartao({ rotulo, valor, detalhe, destaque = false }: {
+  rotulo: string
+  valor: string
+  detalhe?: string
+  destaque?: boolean
+}) {
+  return (
+    <div
+      className={`rounded-cartao border bg-superficie p-4 shadow-xs ${destaque ? 'border-alerta/50' : 'border-borda'}`}
+    >
+      <dt className="text-sm font-medium text-texto-suave">{rotulo}</dt>
+      <dd className={`mt-1 font-titulo text-3xl font-extrabold tabular-nums ${destaque ? 'text-alerta' : 'text-texto'}`}>
+        {valor}
+      </dd>
+      {detalhe && <dd className="mt-1 text-sm text-texto-suave">{detalhe}</dd>}
+    </div>
+  )
+}
+
+/** Cartões do topo do painel. Só denúncias de cidadãos (o resumo da API não conta alertas do GPS). */
+export function CartoesResumo({ resumo }: { resumo: Resumo }) {
+  const verificadas = Object.values(resumo.por_resultado_gps).reduce((a, b) => a + b, 0)
+  const concordancia = resumo.concordancia_ia_operador
+  return (
+    <dl className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
+      <Cartao rotulo="Denúncias" valor={formatarNumero(resumo.total)} detalhe="Total no período" />
+      <Cartao rotulo="Últimas 24 h" valor={formatarNumero(resumo.ultimas_24h)} detalhe="Recebidas" />
+      <Cartao
+        rotulo="Aguardando decisão"
+        valor={formatarNumero(resumo.por_status.aguardando_decisao)}
+        detalhe="Fila do servidor"
+        destaque={resumo.por_status.aguardando_decisao > 0}
+      />
+      <Cartao
+        rotulo="Procedentes"
+        valor={formatarNumero(resumo.por_status.procedente)}
+        detalhe="Decididas pelo servidor"
+      />
+      <Cartao
+        rotulo="GPS confirma o relato"
+        valor={formatarNumero(resumo.por_resultado_gps.confirmada)}
+        detalhe={`de ${formatarNumero(verificadas)} verificadas`}
+      />
+      <Cartao
+        rotulo="Concordância IA × servidor"
+        valor={concordancia === null ? '—' : `${Math.round(concordancia * 100)}%`}
+        detalhe={concordancia === null ? 'Sem decisões ainda' : 'Recomendações aceitas'}
+      />
+    </dl>
+  )
+}

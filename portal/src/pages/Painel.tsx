@@ -1,43 +1,78 @@
-import { useRankingLinhas, useRankingVeiculos, useResumo } from '../api/hooks'
+// Painel (/) segundo docs/PORTAL.md, P0 1 + P1 (mapa, exportação e atualização a cada 15 s).
+// O resumo, os rankings e o mapa contam só denúncias de cidadãos (alertas do GPS ficam na lista).
+import { lazy, Suspense } from 'react'
+import { useResumo } from '../api/hooks'
+import { useAtualizacaoAutomaticaPainel } from '../api/hooksPainel'
 import { Carregando, Erro, Vazio } from '../components/Estados'
+import { SeloDemonstracao } from '../components/Selos'
+import { CartoesResumo } from '../components/painel/CartoesResumo'
+import { Exportacao } from '../components/painel/Exportacao'
+import { LimiteErroMapa } from '../components/painel/LimiteErroMapa'
+import { GraficoHoras, GraficoResultadoGps, GraficoStatus, GraficoTipos } from '../components/painel/Graficos'
+import { RankingLinhas, RankingVeiculos } from '../components/painel/Rankings'
+import { useDemonstracao } from '../lib/demonstracao'
 
-// STUB: prova a fiação (hooks + estados). A tela completa é da pessoa do portal.
-//
-// TODO(portal): Painel (/) segundo docs/PORTAL.md, P0:
-// - Cartões: total, últimas 24 h, aguardando decisão (resumo.por_status.aguardando_decisao) e
-//   concordância IA × servidor (resumo.concordancia_ia_operador em %, ou "sem decisões ainda" se null).
-// - Gráficos (Recharts): por tipo (barras horizontais, ROTULO_TIPO), por hora 0–23 (resumo.por_hora,
-//   já no horário do Rio) e resultado do GPS (4 categorias, ROTULO_RESULTADO_GPS + HEX_RESULTADO_GPS).
-// - Rankings top 10: linhas (linha, total, procedentes, confirmadas pelo GPS) e ônibus
-//   (número, linha, total, procedentes). Clicar abre a lista filtrada: linkDenuncias({ servico })
-//   ou linkDenuncias({ id_veiculo }) de lib/filtrosUrl.ts.
-// - Estados de carregando / vazio / erro em cada bloco.
-// TODO(portal): P1: mapa (useMapa + react-leaflet), botões "Baixar eventos.csv" / "Baixar decisões.csv"
-//   (urlExportacao em cliente.ts) e refetchInterval de 15 s (INTERVALO_ATUALIZACAO_MS em hooks.ts).
+const MapaDenuncias = lazy(() => import('../components/painel/MapaDenuncias'))
 
 export default function Painel() {
   const resumo = useResumo()
-  const linhas = useRankingLinhas()
-  const veiculos = useRankingVeiculos()
+  const { incluirDemonstracao } = useDemonstracao()
+  useAtualizacaoAutomaticaPainel()
 
   return (
-    <section>
-      <h1 className="text-2xl font-semibold">Painel</h1>
-
-      <div className="mt-4">
-        {resumo.isPending ? (
-          <Carregando />
-        ) : resumo.isError ? (
-          <Erro erro={resumo.error} aoTentarDeNovo={() => resumo.refetch()} />
-        ) : resumo.data.total === 0 ? (
-          <Vazio mensagem="Nenhuma denúncia ainda. Rode o seed (python -m app.seed) ou faça uma denúncia pelo WhatsApp." />
-        ) : (
-          <p className="text-slate-700">
-            {resumo.data.total} denúncias · {resumo.data.ultimas_24h} nas últimas 24 h ·{' '}
-            {linhas.data?.length ?? '…'} linhas e {veiculos.data?.length ?? '…'} ônibus no ranking
+    <section className="space-y-6">
+      <header className="flex flex-wrap items-start justify-between gap-4">
+        <div>
+          <h1 className="font-titulo text-2xl font-extrabold text-texto">Painel</h1>
+          <p className="mt-1 text-sm text-texto-suave">
+            Denúncias anônimas de cidadãos, conferidas pelo GPS da SMTR. Atualiza a cada 15 s.
           </p>
-        )}
+        </div>
+        <Exportacao />
+      </header>
+
+      {incluirDemonstracao && (
+        <p className="flex flex-wrap items-center gap-2 rounded-cartao border border-demonstracao/30 bg-demonstracao-fundo px-4 py-2 text-sm text-demonstracao">
+          <SeloDemonstracao demonstracao />
+          Os números incluem dados de demonstração gerados pelo seed. Desligue “Incluir dados de demonstração” no
+          cabeçalho para ver só dados reais.
+        </p>
+      )}
+
+      {resumo.isPending ? (
+        <Carregando mensagem="Carregando o resumo…" />
+      ) : resumo.isError ? (
+        <Erro erro={resumo.error} aoTentarDeNovo={() => resumo.refetch()} />
+      ) : resumo.data.total === 0 ? (
+        <Vazio
+          mensagem={
+            incluirDemonstracao
+              ? 'Nenhuma denúncia ainda. Faça uma denúncia pelo WhatsApp ou rode o seed (python -m app.seed) para ver dados de demonstração.'
+              : 'Nenhuma denúncia real ainda. Ligue “Incluir dados de demonstração” no cabeçalho ou faça uma denúncia pelo WhatsApp.'
+          }
+        />
+      ) : (
+        <>
+          <CartoesResumo resumo={resumo.data} />
+          <div className="grid gap-4 lg:grid-cols-2">
+            <GraficoTipos resumo={resumo.data} />
+            <GraficoHoras resumo={resumo.data} />
+            <GraficoResultadoGps resumo={resumo.data} />
+            <GraficoStatus resumo={resumo.data} />
+          </div>
+        </>
+      )}
+
+      <div className="grid gap-4 lg:grid-cols-2">
+        <RankingLinhas />
+        <RankingVeiculos />
       </div>
+
+      <LimiteErroMapa>
+        <Suspense fallback={<Carregando mensagem="Carregando o mapa…" />}>
+          <MapaDenuncias />
+        </Suspense>
+      </LimiteErroMapa>
     </section>
   )
 }
