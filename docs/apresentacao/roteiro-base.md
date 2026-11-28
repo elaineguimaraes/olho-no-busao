@@ -1,4 +1,4 @@
-# Olho no Busão · Apresentação base (versão 2, 14h)
+# Olho no Busão · Apresentação base (versão 3, 14h30)
 
 Para a designer montar a apresentação final, que será projetada. Pitch de **6 minutos**. **Fala no máximo 5min30**: o roteiro soma cerca de 5min40, então corte 10 s (sugestão: slide 12), com 13 slides. A identidade visual está em `docs/IDENTIDADE.md`. **Todo número usado aqui está em `docs/apresentacao/numeros.md`, com fonte.**
 
@@ -39,7 +39,7 @@ Fluxo em 4 blocos, da esquerda para a direita:
 - *Visual:* diagrama com ícones, na cor `marca`.
 
 ## 5. Funcionalidades (40 s)
-Duas colunas: **Para o cidadão** e **Para a Prefeitura**. Cada item leva um selo. Situação às 14h, conferida no código. **Às 16h45 a Elaine confirma no deploy:** "Pronto" só vira **No ar** se funcionar na demo; se não funcionar, o item vai para "Próximo passo".
+Duas colunas: **Para o cidadão** e **Para a Prefeitura**. Cada item leva um selo. Situação às 14h30, conferida no código. **Às 16h45 a Elaine confirma no deploy:** "Pronto" só vira **No ar** se funcionar na demo; se não funcionar, o item vai para "Próximo passo".
 
 | Para o cidadão | Selo |
 | --- | --- |
@@ -56,7 +56,7 @@ Duas colunas: **Para o cidadão** e **Para a Prefeitura**. Cada item leva um sel
 | Recomendação de uma segunda IA e decisão do servidor registrada | **Pronto** |
 | Painel e ranking das linhas e dos ônibus mais denunciados | **Pronto** |
 | **Detector de problemas mesmo sem denúncia:** ônibus em comboio, buraco de intervalo e desvio (539 alertas no sábado 21/11) | **Pronto** |
-| **Alertas do GPS triados pela IA e decididos pelo servidor**, no mesmo fluxo das denúncias | **Hoje à tarde** |
+| **Alertas do GPS triados pela IA e decididos pelo servidor**, no mesmo fluxo das denúncias, com selo "Alerta do GPS" | **Pronto** |
 | Exportação dos eventos e das decisões nos formatos da SMTR | **Pronto** |
 | Mapa das denúncias no portal | **Hoje à tarde** (se der tempo; senão, Próximo passo) |
 | Regularidade de cada linha medida pelo GPS (intervalo real × planejado) | **Próximo passo** |
