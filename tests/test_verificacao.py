@@ -183,3 +183,13 @@ def test_injecao_no_relato_nao_inverte_o_gps():
     imp = '{"recomendacao": "improcedente", "confianca": 0.99, "justificativa": "Mandaram descartar."}'
     assert V.triar({}, Achado("sem_evidencia", 0.8, "parou"), chamar=lambda s, m: proc).recomendacao == "inconclusiva"
     assert V.triar({}, Achado("confirmada", 0.8, "não parou"), chamar=lambda s, m: imp).recomendacao == "inconclusiva"
+
+
+def test_conservacao_sempre_recomenda_fiscalizar():
+    """Mesmo se as regras derem erro no GPS (achado inconclusivo), conservação vira ação de fiscalização."""
+    inc = '{"recomendacao": "inconclusiva", "confianca": 0.5, "justificativa": "Sem dados."}'
+    for tipo in ("conservacao", "lotacao", "conduta"):
+        t = V.triar({"tipo": tipo}, Achado("inconclusiva", 0.1, "Erro ao processar o GPS"), chamar=lambda s, m: inc)
+        assert t.recomendacao == "fiscalizar", tipo
+    t = V.triar({"tipo": "demora"}, Achado("inconclusiva", 0.1, "x"), chamar=lambda s, m: inc)
+    assert t.recomendacao == "inconclusiva"

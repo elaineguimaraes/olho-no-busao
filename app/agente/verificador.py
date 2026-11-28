@@ -20,6 +20,7 @@ from app.motor.regras import Achado
 
 log = logging.getLogger("verificador")
 
+TIPOS_FISCALIZAR = {"lotacao", "conservacao", "conduta"}  # o GPS não mede: a recomendação é sempre fiscalizar
 TENTATIVAS = 3
 MAX_TOKENS = 2000  # o modelo pode raciocinar antes do JSON; 300 cortava a resposta
 RECOMENDACOES = {"procedente", "improcedente", "inconclusiva", "fiscalizar"}
@@ -120,7 +121,11 @@ def triar(denuncia: dict, achado: Achado, chamar: Callable[[str, str], str] | No
             log.warning("Verificador: falha na chamada (%s), tentativa %d/%d", type(e).__name__, tentativa, TENTATIVAS)
             continue
         if lido is not None:
-            return Triagem(*lido, modelo=cfg.modelo_verificador)
+            rec, conf, just = lido
+            # o que o GPS não mede (lotação, conservação, conduta) sempre vira ação de fiscalização
+            if denuncia.get("tipo") in TIPOS_FISCALIZAR and rec != "fiscalizar":
+                rec, just = "fiscalizar", just + " (Ajustado: relato que o GPS não mede; cabe vistoria do veículo.)"
+            return Triagem(rec, conf, just, modelo=cfg.modelo_verificador)
         log.warning("Verificador: resposta fora do formato, tentativa %d/%d", tentativa, TENTATIVAS)
     log.error("Verificador: sem resposta válida após %d tentativas; triagem fica pendente", TENTATIVAS)
     return None
