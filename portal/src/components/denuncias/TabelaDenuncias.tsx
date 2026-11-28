@@ -54,7 +54,7 @@ export function TabelaDenuncias({ itens, ordem, aoOrdenarOcorrencia }: Props) {
               Ponto
             </th>
             <th scope="col" className={TH}>
-              GPS
+              Confirmação pelo GPS
             </th>
             <th scope="col" className={TH}>
               Recomendação da IA

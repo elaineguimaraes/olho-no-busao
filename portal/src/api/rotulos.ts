@@ -17,10 +17,10 @@ export const ROTULO_TIPO: Record<Tipo, string> = {
 }
 
 export const ROTULO_RESULTADO_GPS: Record<ResultadoGps, string> = {
-  confirmada: 'GPS confirma',
-  sem_evidencia: 'GPS não confirma',
-  inconclusiva: 'Inconclusivo',
-  nao_verificavel: 'Não verificável pelo GPS',
+  confirmada: 'Localização confirmada pelo GPS',
+  sem_evidencia: 'Localização não confirmada',
+  inconclusiva: 'Não confirmada (GPS sem dados)',
+  nao_verificavel: 'GPS não se aplica',
 }
 
 /** Cores do selo do GPS: verde, vermelho, âmbar e cinza, pelos tokens de tema.css. */
