@@ -41,6 +41,10 @@ MSG_BOTAO_LOCALIZACAO = (
 
 ETAPA_AGENTE = "agente"
 
+# Comando oculto (não aparece em menu nem prompt): apaga a sessão e começa a conversa do zero.
+COMANDO_ZERAR = "--zerar"
+MSG_ZERADA = "Prontinho, começamos do zero! Pode mandar sua pergunta ou denúncia."
+
 
 async def _pedir_localizacao(wa_id: str, texto: str) -> None:
     await meta.enviar_texto(wa_id, texto)
@@ -93,6 +97,11 @@ def _deve_pedir_localizacao(texto: str, sessao: sessoes.Sessao) -> bool:
 
 async def tratar_mensagem(msg: MensagemRecebida) -> None:
     """Trata uma mensagem do cidadão com o agente de IA. Se ele estiver indisponível, só avisa (sem fallback)."""
+    if msg.tipo == TIPO_TEXTO and (msg.texto or "").strip().lower() == COMANDO_ZERAR:
+        sessoes.encerrar(msg.wa_id)
+        logger.info("sessão zerada pelo comando oculto (mensagem %s)", msg.message_id)
+        await meta.enviar_texto(msg.wa_id, MSG_ZERADA)
+        return
     sessao, nova = sessoes.obter_ou_criar(msg.wa_id)
     logger.info("mensagem %s de %s tipo=%s nova_sessao=%s",
                 msg.message_id, mascarar_telefone(msg.wa_id), msg.tipo, nova)

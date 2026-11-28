@@ -583,3 +583,18 @@ def test_definicoes_e_prompt_cobrem_buscar_ponto():
     assert {d["name"] for d in ferramentas.DEFINICOES} == set(ferramentas._FUNCOES)
     assert "buscar_ponto" in atendimento.SISTEMA and "no máximo UMA vez" in atendimento.SISTEMA
     assert "{agora}" not in atendimento.SISTEMA
+
+
+def test_comando_oculto_zerar_apaga_a_sessao(monkeypatch, envios):
+    cliente = ClienteFalso([texto("Oi! Como posso ajudar?")])
+    monkeypatch.setattr(atendimento, "criar_cliente", lambda: cliente)
+    asyncio.run(dispatcher.tratar_mensagem(_msg(texto_="oi")))
+    assert sessoes.obter(WA_ID) is not None
+    asyncio.run(dispatcher.tratar_mensagem(_msg(texto_="  --ZERAR ", mid="wamid.2")))
+    assert envios[-1] == ("texto", WA_ID, dispatcher.MSG_ZERADA)
+    assert sessoes.obter(WA_ID) is None  # sem sessão e sem chamada ao modelo
+    assert len(cliente.chamadas) == 1
+    # "--zerar" no meio de uma frase não zera
+    cliente.roteiro = [texto("Entendi!")]
+    asyncio.run(dispatcher.tratar_mensagem(_msg(texto_="quero --zerar a conversa", mid="wamid.3")))
+    assert sessoes.obter(WA_ID) is not None
