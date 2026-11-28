@@ -15,7 +15,7 @@ function Selo({ cor, children, titulo }: { cor: string; children: ReactNode; tit
   return (
     <span
       title={titulo}
-      className={`inline-flex items-center whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-medium ring-1 ring-inset ${cor}`}
+      className={`inline-flex items-center whitespace-nowrap rounded-selo px-2 py-0.5 text-xs font-medium ring-1 ring-inset ${cor}`}
     >
       {children}
     </span>
@@ -25,7 +25,7 @@ function Selo({ cor, children, titulo }: { cor: string; children: ReactNode; tit
 /** `null` = denúncia ainda sem verificação pelo GPS. */
 export function SeloGps({ resultado }: { resultado: ResultadoGps | null }) {
   if (!resultado) {
-    return <Selo cor="bg-white text-slate-500 ring-slate-300">Sem verificação</Selo>
+    return <Selo cor="bg-superficie text-texto-suave ring-borda">Sem verificação</Selo>
   }
   return <Selo cor={COR_RESULTADO_GPS[resultado]}>{ROTULO_RESULTADO_GPS[resultado]}</Selo>
 }
