@@ -38,10 +38,14 @@ MSG_SAUDACAO = (
     f"{AVISO_ANONIMATO}\n\n"
     "O que você quer fazer?"
 )
-MSG_MENU = "Não entendi. Escolha uma das opções abaixo (ou digite *menu* a qualquer momento):"
-MSG_PEDIR_LOCALIZACAO = (
-    "Envie sua localização para eu encontrar o ponto de ônibus mais próximo. "
-    "Toque no botão abaixo."
+MSG_MENU = "Não entendi. Digite *previsão* ou *denunciar* (ou *menu* a qualquer momento)."
+MSG_PEDIR_LOCALIZACAO = "Envie sua localização para eu encontrar o ponto de ônibus mais próximo."
+# WhatsApp Web/Desktop não exibem mensagens interativas ("Não foi possível carregar a mensagem").
+# Por isso o conteúdo vai sempre em texto simples e o botão segue numa mensagem curta à parte.
+MSG_BOTOES = "Escolha uma opção (ou digite *previsão* ou *denunciar*):"
+MSG_BOTAO_LOCALIZACAO = (
+    "Toque no botão para enviar sua localização. "
+    "No computador: envie a localização pelo celular (clipe > Localização)."
 )
 MSG_LOCALIZACAO_RECEBIDA = "Recebi sua localização. A previsão de chegada estará disponível em breve."
 MSG_DENUNCIA_EM_BREVE = (
@@ -81,7 +85,13 @@ def _escolha(msg: MensagemRecebida) -> str | None:
 
 
 async def _mostrar_menu(wa_id: str, saudacao: bool) -> None:
-    await meta.enviar_botoes(wa_id, MSG_SAUDACAO if saudacao else MSG_MENU, BOTOES_MENU)
+    await meta.enviar_texto(wa_id, MSG_SAUDACAO if saudacao else MSG_MENU)
+    await meta.enviar_botoes(wa_id, MSG_BOTOES, BOTOES_MENU)
+
+
+async def _pedir_localizacao(wa_id: str, texto: str) -> None:
+    await meta.enviar_texto(wa_id, texto)
+    await meta.pedir_localizacao(wa_id, MSG_BOTAO_LOCALIZACAO)
 
 
 def _entrada_do_agente(msg: MensagemRecebida) -> str | None:
@@ -113,10 +123,10 @@ async def _tratar_com_agente(msg: MensagemRecebida, sessao: sessoes.Sessao) -> b
     sessao.dados["historico"] = historico
     sessao.etapa = ETAPA_AGENTE
     for i, texto in enumerate(respostas):
-        # Se o agente pediu a localização, a última mensagem vai com o botão nativo do WhatsApp.
+        # Se o agente pediu a localização, a última resposta ganha o botão nativo logo depois.
         pede_local = "localiza" in texto.lower() and "localizacao" not in sessao.dados
-        if i == len(respostas) - 1 and pede_local and len(texto) <= meta.LIMITE_CORPO_INTERATIVO:
-            await meta.pedir_localizacao(msg.wa_id, texto)
+        if i == len(respostas) - 1 and pede_local:
+            await _pedir_localizacao(msg.wa_id, texto)
         else:
             await meta.enviar_texto(msg.wa_id, texto)
     return True
@@ -143,7 +153,7 @@ async def _tratar_v0(msg: MensagemRecebida, sessao: sessoes.Sessao, nova: bool) 
     )
 
     if escolha == BOTAO_PREVISAO:
-        await meta.pedir_localizacao(msg.wa_id, MSG_PEDIR_LOCALIZACAO)
+        await _pedir_localizacao(msg.wa_id, MSG_PEDIR_LOCALIZACAO)
         sessao.etapa = ETAPA_AGUARDANDO_LOCALIZACAO
     elif escolha == BOTAO_DENUNCIA:
         await meta.enviar_texto(msg.wa_id, MSG_DENUNCIA_EM_BREVE)

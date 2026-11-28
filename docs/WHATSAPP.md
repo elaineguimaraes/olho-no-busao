@@ -83,3 +83,7 @@ Testes automatizados (sem rede): `.venv/Scripts/python -m pytest tests/test_what
 - Celulares do Brasil: o `wa_id` que chega pode vir **sem o 9** (ex.: `552199087492`). Se der erro 131030 para um número que está cadastrado, cadastre também a versão sem o 9 depois do DDD (o log mostra quantos dígitos chegaram: `5521****7492` = 12 dígitos).
 - Fora da janela de 24 h desde a última mensagem do cidadão, só é possível enviar templates aprovados (a v0 só responde, então não é afetada).
 - `pedir_localizacao` (location request) aparece só no app do celular, não no WhatsApp Web/desktop.
+
+## WhatsApp Web e Desktop não exibem mensagens interativas
+
+Botões de resposta e o pedido de localização (`location_request_message`) aparecem no computador como "Não foi possível carregar a mensagem". Por isso o conteúdo vai sempre em **texto simples**, e o botão segue numa mensagem curta separada (`dispatcher._mostrar_menu` e `dispatcher._pedir_localizacao`). No computador, o cidadão digita *previsão* ou *denunciar*; a localização só sai pelo celular. Na demo, use o celular para o pedido de localização.

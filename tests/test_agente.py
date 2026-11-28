@@ -299,13 +299,13 @@ def _msg(tipo=TIPO_TEXTO, texto_=None, lat=None, lon_=None, mid="wamid.1"):
 def test_dispatcher_sem_chave_cai_no_menu_v0(configuracao, envios):
     configuracao(chave="")
     asyncio.run(dispatcher.tratar_mensagem(_msg(texto_="oi")))
-    assert envios[0][0] == "botoes" and dispatcher.AVISO_ANONIMATO in envios[0][2]
+    assert [e[0] for e in envios] == ["texto", "botoes"] and dispatcher.AVISO_ANONIMATO in envios[0][2]
 
 
 def test_dispatcher_erro_na_api_cai_no_menu_v0(monkeypatch, envios):
     monkeypatch.setattr(atendimento, "criar_cliente", lambda: ClienteFalso([RuntimeError("503")]))
     asyncio.run(dispatcher.tratar_mensagem(_msg(texto_="oi")))
-    assert [e[0] for e in envios] == ["botoes"]
+    assert [e[0] for e in envios] == ["texto", "botoes"]
 
 
 def test_dispatcher_com_agente_nao_passa_wa_id(monkeypatch, envios, caplog):
@@ -313,7 +313,8 @@ def test_dispatcher_com_agente_nao_passa_wa_id(monkeypatch, envios, caplog):
     monkeypatch.setattr(atendimento, "criar_cliente", lambda: cliente)
     caplog.set_level(logging.DEBUG)
     asyncio.run(dispatcher.tratar_mensagem(_msg(texto_="quando chega o 999?")))
-    assert envios == [("localizacao", WA_ID, "Opa! Me manda sua localização que eu acho o ponto.")]
+    assert envios == [("texto", WA_ID, "Opa! Me manda sua localização que eu acho o ponto."),
+                      ("localizacao", WA_ID, dispatcher.MSG_BOTAO_LOCALIZACAO)]
     cliente.roteiro = [texto("Achei o ponto.")]
     asyncio.run(dispatcher.tratar_mensagem(_msg(tipo=TIPO_LOCALIZACAO, lat=-22.9, lon_=-43.2, mid="wamid.2")))
     assert envios[-1] == ("texto", WA_ID, "Achei o ponto.")

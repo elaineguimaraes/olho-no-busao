@@ -186,12 +186,13 @@ def test_segredo_vazio_em_dev_aceita(client, configurar, meta_falsa):
 def test_texto_primeira_mensagem_mostra_menu_com_aviso(client, meta_falsa):
     assert postar(client, texto("oi")).status_code == 200
     assert meta_falsa.chamadas[0] == {"messaging_product": "whatsapp", "status": "read", "message_id": "wamid.t1"}
-    [envio] = meta_falsa.envios()
+    # Texto simples primeiro (o WhatsApp Web não exibe interativas), botões depois
+    [texto_menu, envio] = meta_falsa.envios()
+    assert texto_menu["type"] == "text" and AVISO_ANONIMATO in texto_menu["text"]["body"]
     assert envio["to"] == WA_ID
     assert envio["type"] == "interactive"
     inter = envio["interactive"]
     assert inter["type"] == "button"
-    assert AVISO_ANONIMATO in inter["body"]["text"]
     ids = [b["reply"]["id"] for b in inter["action"]["buttons"]]
     titulos = [b["reply"]["title"] for b in inter["action"]["buttons"]]
     assert ids == [BOTAO_PREVISAO, BOTAO_DENUNCIA]
@@ -204,20 +205,21 @@ def test_texto_qualquer_depois_mostra_menu_de_novo(client, meta_falsa):
     postar(client, texto("oi", mid="wamid.1"))
     postar(client, texto("quero pizza", mid="wamid.2"))
     envios = meta_falsa.envios()
-    assert len(envios) == 2
-    assert envios[1]["interactive"]["type"] == "button"
-    assert AVISO_ANONIMATO not in envios[1]["interactive"]["body"]["text"]
+    assert len(envios) == 4
+    assert envios[2]["type"] == "text" and AVISO_ANONIMATO not in envios[2]["text"]["body"]
+    assert envios[3]["interactive"]["type"] == "button"
 
 
 def test_texto_menu_mostra_saudacao(client, meta_falsa):
     postar(client, texto("oi", mid="wamid.1"))
     postar(client, texto("Menu", mid="wamid.2"))
-    assert AVISO_ANONIMATO in meta_falsa.envios()[1]["interactive"]["body"]["text"]
+    assert AVISO_ANONIMATO in meta_falsa.envios()[2]["text"]["body"]
 
 
 def test_botao_previsao_pede_localizacao(client, meta_falsa):
     postar(client, botao(BOTAO_PREVISAO, "Previsão de chegada"))
-    [envio] = meta_falsa.envios()
+    [texto_pedido, envio] = meta_falsa.envios()
+    assert texto_pedido["type"] == "text"
     assert envio["interactive"]["type"] == "location_request_message"
     assert envio["interactive"]["action"] == {"name": "send_location"}
     assert sessao.obter(WA_ID).etapa == "aguardando_localizacao"
@@ -235,7 +237,7 @@ def test_list_reply_tambem_conta_como_botao(client, meta_falsa):
                         "interactive": {"type": "list_reply",
                                         "list_reply": {"id": BOTAO_PREVISAO, "title": "Previsão de chegada"}}})
     postar(client, payload)
-    assert meta_falsa.envios()[0]["interactive"]["type"] == "location_request_message"
+    assert meta_falsa.envios()[1]["interactive"]["type"] == "location_request_message"
 
 
 def test_localizacao_recebida(client, meta_falsa):
@@ -252,7 +254,7 @@ def test_tipo_outro_normalizado(client, meta_falsa):
     [msg] = extrair_mensagens(payload)
     assert msg.tipo == TIPO_OUTRO and msg.tipo_original == "image"
     assert postar(client, payload).status_code == 200
-    assert meta_falsa.envios()[0]["interactive"]["type"] == "button"
+    assert meta_falsa.envios()[1]["interactive"]["type"] == "button"
 
 
 # ---------- dedup e statuses ----------
@@ -261,7 +263,7 @@ def test_deduplicacao(client, meta_falsa):
     payload = texto("oi", mid="wamid.repetida")
     assert postar(client, payload).status_code == 200
     assert postar(client, payload).status_code == 200
-    assert len(meta_falsa.chamadas) == 2  # 1 marcar como lida + 1 menu, só da primeira vez
+    assert len(meta_falsa.chamadas) == 3  # lida + texto + botões, só da primeira vez
 
 
 def test_statuses_ignorado(client, meta_falsa):
@@ -276,22 +278,22 @@ def test_statuses_ignorado(client, meta_falsa):
 # ---------- cliente Meta: retry e erros ----------
 
 def test_retry_em_5xx(client, meta_falsa):
-    meta_falsa.respostas = [200, 503, 200]  # lida ok; menu: 503 e depois ok
+    meta_falsa.respostas = [200, 503, 200]  # lida ok; texto: 503 e depois ok; botões ok
     postar(client, texto("oi"))
-    assert len(meta_falsa.envios()) == 2
+    assert len(meta_falsa.envios()) == 3
 
 
 def test_sem_retry_em_4xx(client, meta_falsa):
     meta_falsa.respostas = [200, 400]
     assert postar(client, texto("oi")).status_code == 200
-    assert len(meta_falsa.envios()) == 1
+    assert len(meta_falsa.envios()) == 2  # texto (400, sem nova tentativa) + botões
 
 
 def test_erro_de_rede_nao_derruba(client, meta_falsa):
     erro = httpx.ConnectError("sem rede")
-    meta_falsa.respostas = [erro, erro, erro, erro]
+    meta_falsa.respostas = [erro] * 6
     assert postar(client, texto("oi")).status_code == 200
-    assert len(meta_falsa.chamadas) == 4  # 2 tentativas para lida + 2 para o menu
+    assert len(meta_falsa.chamadas) == 6  # 2 tentativas para lida, texto e botões
 
 
 # ---------- anonimato ----------
