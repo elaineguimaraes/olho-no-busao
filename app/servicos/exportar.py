@@ -68,7 +68,9 @@ def eventos_csv(session: Session, demonstracao: Optional[bool] = False) -> str:
     return _csv(COLUNAS_EVENTOS, [l for _, l in linhas])
 
 
-def decisoes_csv(session: Session, demonstracao: Optional[bool] = False) -> str:
+def decisoes_avaliadas(session: Session, demonstracao: Optional[bool]) -> list[tuple[Denuncia, Decisao, Verificacao]]:
+    """Linhas de decisoes.csv: decisão vigente (a última) de cada denúncia ou alerta, com a verificação vigente no
+    momento da decisão e triagem do agente. É a mesma base da concordância IA × servidor do painel."""
     verifs = _agrupar(session, Verificacao, (Verificacao.criada_em, Verificacao.id))
     decs = _agrupar(session, Decisao, (Decisao.decidido_em, Decisao.id))
     linhas = []
@@ -81,6 +83,13 @@ def decisoes_csv(session: Session, demonstracao: Optional[bool] = False) -> str:
         v = (anteriores or verifs[d.id])[-1]
         if not v.modelo_triagem:  # sem triagem do agente não há decisão sobre recomendação a exportar
             continue
+        linhas.append((d, dec, v))
+    return linhas
+
+
+def decisoes_csv(session: Session, demonstracao: Optional[bool] = False) -> str:
+    linhas = []
+    for d, dec, v in decisoes_avaliadas(session, demonstracao):
         texto_final = _v(dec.resultado_final) + (f": {dec.observacao}" if dec.observacao else "")
         linhas.append((dec.decidido_em, [
             d.protocolo, iso_z(v.criada_em), v.modelo_triagem, _num(v.confianca_triagem), _v(v.recomendacao),

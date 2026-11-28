@@ -215,7 +215,7 @@ Parâmetros opcionais: `desde`, `ate`, `demonstracao`. O resumo e os rankings co
 - `ultimas_24h` conta as denúncias recebidas (`criada_em`) nas últimas 24 horas.
 - `por_status`, `por_tipo` e `por_resultado_gps` trazem todas as chaves da enumeração (0 quando não há). `por_resultado_gps` usa a verificação mais recente e não conta denúncias sem verificação.
 - `por_hora` tem as 24 horas, no horário do Rio, contadas por `ocorrido_em`.
-- `concordancia_ia_operador` é a fração das denúncias decididas em que `decisao_humana == "aceitou"`, olhando só a decisão vigente (a última) de cada denúncia. É `null` se não houver nenhuma decisão.
+- `concordancia_ia_operador` é a fração das linhas de `decisoes.csv` (mesma base: denúncias **e alertas do GPS**, decisão vigente, só com triagem do agente) em que `decisao_humana == "aceitou"`, filtrada por `demonstracao` e pelo período (`ocorrido_em`). Assim o número da tela é o mesmo que se calcula no arquivo. É `null` se não houver nenhuma decisão. Meta da Prefeitura: 85%.
 
 ### `GET /api/painel/ranking/linhas`
 

@@ -10,8 +10,9 @@ from sqlmodel import Session, select
 
 from app.models import DecisaoHumana, Denuncia, Origem, ResultadoGPS, StatusDenuncia, TipoDenuncia
 from app.schemas import HoraTotal, PainelResumo, RankingLinha, RankingVeiculo
-from app.servicos.denuncias import condicoes_periodo, ultima_decisao, ultima_verificacao
-from app.servicos.tempo import agora_utc_naive, hora_rio
+from app.servicos.denuncias import condicoes_periodo, ultima_verificacao
+from app.servicos.exportar import decisoes_avaliadas
+from app.servicos.tempo import agora_utc_naive, hora_rio, para_utc_naive
 
 
 def _cond(desde: Optional[datetime], ate: Optional[datetime], demonstracao: Optional[bool]) -> list:
@@ -50,12 +51,13 @@ def resumo(session: Session, desde: Optional[datetime] = None, ate: Optional[dat
     for ocorrido_em in session.exec(select(Denuncia.ocorrido_em).where(*cond)):
         horas[hora_rio(ocorrido_em)] += 1
 
-    dec = ultima_decisao()
-    decididas, aceitas = session.exec(
-        select(func.count(Denuncia.id),
-               func.coalesce(func.sum(case((dec.c.decisao_humana == DecisaoHumana.aceitou, 1), else_=0)), 0))
-        .join(dec, dec.c.denuncia_id == Denuncia.id).where(*cond)
-    ).one()
+    # Concordância com a mesma base de decisoes.csv (denúncias e alertas do GPS com triagem do agente), para o
+    # número da tela bater com o que se calcula no arquivo. O período filtra ocorrido_em, como no resto do resumo.
+    avaliadas = [dec for d, dec, _ in decisoes_avaliadas(session, demonstracao)
+                 if (desde is None or d.ocorrido_em >= para_utc_naive(desde))
+                 and (ate is None or d.ocorrido_em <= para_utc_naive(ate))]
+    decididas = len(avaliadas)
+    aceitas = sum(dec.decisao_humana == DecisaoHumana.aceitou for dec in avaliadas)
 
     return PainelResumo(
         total=total,

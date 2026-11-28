@@ -20,6 +20,9 @@ function Cartao({ rotulo, valor, detalhe, destaque = false }: {
   )
 }
 
+/** Meta da Prefeitura para a concordância IA × servidor (docs/REGRAS.md, triagem). */
+const META_CONCORDANCIA = 0.85
+
 /** Cartões do topo do painel. Só denúncias de cidadãos (o resumo da API não conta alertas do GPS). */
 export function CartoesResumo({ resumo }: { resumo: Resumo }) {
   const verificadas = Object.values(resumo.por_resultado_gps).reduce((a, b) => a + b, 0)
@@ -48,7 +51,12 @@ export function CartoesResumo({ resumo }: { resumo: Resumo }) {
       <Cartao
         rotulo="Concordância IA × servidor"
         valor={concordancia === null ? '—' : `${Math.round(concordancia * 100)}%`}
-        detalhe={concordancia === null ? 'Sem decisões ainda' : 'Recomendações aceitas'}
+        detalhe={
+          concordancia === null
+            ? `Sem decisões ainda · meta ${Math.round(META_CONCORDANCIA * 100)}%`
+            : `Recomendações aceitas · meta ${Math.round(META_CONCORDANCIA * 100)}% ${concordancia >= META_CONCORDANCIA ? '(atingida)' : '(abaixo)'}`
+        }
+        destaque={concordancia !== null && concordancia < META_CONCORDANCIA}
       />
     </dl>
   )
