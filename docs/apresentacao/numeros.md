@@ -34,7 +34,7 @@ Atualizado: 28/11/2026, por volta de 13h30.
 
 | Número | Valor | Fonte / comando |
 | --- | --- | --- |
-| Eventos candidatos em `eventos.csv` (detector proativo, sábado 21/11) | 539 | `python scripts/gerar_eventos.py` |
+| Eventos candidatos em `eventos.csv` (detector proativo, sábados 03 e 10/01/2026 do caso principal) | 539 | `python scripts/gerar_eventos.py` |
 | Eventos por tipo | 231 comboios, 182 buracos de intervalo, 126 desvios (atraso e viagem que não saiu: não implementados) | idem |
 | Tempo até o alerta (meta 2 min) | [A PREENCHER] | só com o GPS ao vivo funcionando |
 | Limiares das regras `regras-gps-v1` | desvio: a mais de 250 m de todos os traçados da linha em 3 registros seguidos, depois de andar pelo menos 500 m; velocidade: acima de 70 km/h em 2 trechos; demora: intervalo real contra o programado (`frequencies.txt`) | `app/motor/regras.py` |

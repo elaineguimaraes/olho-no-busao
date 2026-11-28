@@ -66,7 +66,9 @@ class Evento:
 
 
 def _hz(t: float) -> str:
-    return iso(t)[11:]       # "13:37:10Z"
+    """Hora no texto da evidência, no horário do Rio (é o que o servidor lê na tela): "10:37:10 (Rio)"."""
+    import datetime as _dt
+    return _dt.datetime.fromtimestamp(t, _dt.timezone(_dt.timedelta(hours=-3))).strftime("%H:%M:%S") + " (Rio)"
 
 
 def _minuto_seguinte(t: float) -> float:

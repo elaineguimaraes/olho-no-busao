@@ -160,7 +160,7 @@ Cidadão ── WhatsApp (Meta Cloud API) ──► /webhook/meta ──┐
 | Nível | Como atendemos | Entrega |
 | --- | --- | --- |
 | 1. Previsão | O mesmo motor que responde no chat e no WhatsApp gera os CSVs oficiais | `previsoes-caso-principal.csv` (42.480 de 42.480 pedidos respondidos) e `previsoes-caso-adicional.csv` (226 de 226) |
-| 2. Eventos | As mesmas regras rodam sob demanda (verificar uma denúncia) e em modo proativo (varrer a rede) | `eventos.csv`: 539 eventos candidatos do sábado 21/11 (231 comboios, 182 buracos de intervalo, 126 desvios) + as denúncias verificadas do dia |
+| 2. Eventos | As mesmas regras rodam sob demanda (verificar uma denúncia) e em modo proativo (varrer a rede) | `eventos.csv`: 539 eventos candidatos dos dois sábados do caso principal (03 e 10/01/2026) (231 comboios, 182 buracos de intervalo, 126 desvios) + as denúncias verificadas do dia |
 | 3. Triagem | Verificador por modelo de linguagem, diferente do detector por regras; os alertas de maior confiança e as denúncias passam por ele; o servidor decide no portal | `decisoes.csv`: só decisões reais do dia (o seed nunca entra) |
 | Bônus GTFS-rt | Fora do escopo | |
 
@@ -168,7 +168,7 @@ Cidadão ── WhatsApp (Meta Cloud API) ──► /webhook/meta ──┐
 
 ```bash
 # Nível 1: ver "Como reproduzir" abaixo (gera previsoes-caso-principal.csv e previsoes-caso-adicional.csv)
-# Nível 2: eventos proativos do GPS de 21/11
+# Nível 2: eventos proativos do GPS do caso principal (03 e 10/01/2026)
 python scripts/gerar_eventos.py                 # eventos.csv com os 539 candidatos
 # Nível 3: leva os 20 alertas de maior confiança para a fila de triagem (rodízio entre os tipos)
 python scripts/importar_alertas.py --top 20     # com DATABASE_URL do banco de produção
@@ -252,7 +252,7 @@ O ID do veículo não é usado como característica entre dias (os códigos `SA-
 - Cerca de **22% dos registros não casam com um traçado** do GTFS; nesses casos a previsão cai para linha reta × 1,3 na velocidade típica (como a linha de base) e a verificação sai **inconclusiva**, nunca improcedente.
 - **Evento não é fato:** GPS com relógio errado, registro duplicado ou ônibus sem traçado geram resultado inconclusivo. Lotação, conservação e conduta o GPS não enxerga (`nao_verificavel`): só contam para a recorrência.
 - A precisão de 78,6% é dos 5 exemplos; a nota dos casos principal e adicional é dos jurados.
-- O detector proativo cobre comboio, buraco de intervalo e desvio. **Atraso** e **viagem que não saiu** não foram implementados. O `eventos.csv` histórico é do sábado 21/11; o tempo até o alerta ao vivo (meta de 2 min) não foi medido.
+- O detector proativo cobre comboio, buraco de intervalo e desvio. **Atraso** e **viagem que não saiu** não foram implementados. O `eventos.csv` histórico é dos dois sábados do caso principal (03 e 10/01/2026); o tempo até o alerta ao vivo (meta de 2 min) não foi medido.
 - A previsão e a verificação ao vivo dependem da API pública de GPS da SMTR: se ela ficar fora ou atrasar, as duas ficam prejudicadas.
 - A sessão de conversa fica só na memória de 1 processo (escolha de anonimato): não escala horizontalmente sem um armazenamento de sessão que também não guarde o número.
 - "Me avise" e regularidade por linha ficaram para depois.

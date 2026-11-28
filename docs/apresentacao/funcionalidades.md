@@ -59,7 +59,7 @@ O cidadão pergunta "quando chega?" ou denuncia o ônibus, de forma anônima, pe
 
 ### 9. Detector de problemas mesmo sem denúncia · **Pronto** (diferencial)
 - **O que faz:** varre o GPS de toda a frota e acha sozinho: **ônibus em comboio** (dois da mesma linha colados), **buraco de intervalo** (muito tempo sem ônibus) e **desvio de trajeto**.
-- **Resultado:** 539 alertas no sábado 21/11 (231 comboios, 182 buracos, 126 desvios), cada um com evidência e grau de confiança.
+- **Resultado:** 539 alertas nos dois sábados do caso principal, 03 e 10/01/2026 (231 comboios, 182 buracos, 126 desvios), cada um com evidência e grau de confiança.
 
 ### 10. Alertas do GPS triados pela IA e decididos pelo servidor · **Pronto**
 - **O que faz:** os alertas de maior confiança entram na mesma fila das denúncias, com o selo "Alerta do GPS". A IA recomenda e o servidor decide, igual às denúncias. Há filtro por origem (cidadão ou GPS).

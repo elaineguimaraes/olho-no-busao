@@ -55,7 +55,7 @@ Duas colunas: **Para o cidadão** e **Para a Prefeitura**. Cada item leva um sel
 | Verificação automática de cada denúncia pelo GPS, com selo e evidência | **Pronto** |
 | Recomendação de uma segunda IA e decisão do servidor registrada | **Pronto** |
 | Painel e ranking das linhas e dos ônibus mais denunciados | **Pronto** |
-| **Detector de problemas mesmo sem denúncia:** ônibus em comboio, buraco de intervalo e desvio (539 alertas no sábado 21/11) | **Pronto** |
+| **Detector de problemas mesmo sem denúncia:** ônibus em comboio, buraco de intervalo e desvio (539 alertas nos dois sábados do caso principal, 03 e 10/01/2026) | **Pronto** |
 | **Alertas do GPS triados pela IA e decididos pelo servidor**, no mesmo fluxo das denúncias, com selo "Alerta do GPS" | **Pronto** |
 | Exportação dos eventos e das decisões nos formatos da SMTR | **Pronto** |
 | Mapa das denúncias no portal | **Pronto** |
@@ -100,7 +100,7 @@ Duas colunas: **Para o cidadão** e **Para a Prefeitura**. Cada item leva um sel
 | Nível da SMTR | Meta da Prefeitura | Nosso resultado |
 | --- | --- | --- |
 | 1. Previsão de chegada | 90% dos casos com erro de até 2 min | **78,6%** nos 5 exemplos oficiais (3.295 de 4.193 pedidos com resposta conhecida; linha de base oficial nos mesmos exemplos: de 26,1% a 46,9%). 100% dos 42.480 pedidos do caso principal respondidos |
-| 2. Detector de eventos | Alerta em até 2 min | **539** eventos candidatos com evidência (231 comboios, 182 buracos, 126 desvios) no sábado 21/11 |
+| 2. Detector de eventos | Alerta em até 2 min | **539** eventos candidatos com evidência (231 comboios, 182 buracos, 126 desvios) nos sábados 03 e 10/01/2026 do caso principal |
 | 3. Triagem com humano | 85% de concordância IA × operador | **[A PREENCHER]**% (denúncias e alertas do GPS decididos pelo time no dia) |
 
 - *Sobre o 78,6%:* validação honesta. O motor foi calibrado só com outros sábados (07 e 14/11), sem o dia avaliado (21/11). A nota dos casos principal e adicional é calculada pelos jurados: não cite número para eles.
