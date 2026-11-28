@@ -111,7 +111,8 @@ def gravar_triagem(session: Session, den: Denuncia, achado: regras.Achado, triar
 
 def _dados_triagem(den: Denuncia) -> dict:
     return {"tipo": getattr(den.tipo, "value", den.tipo), "servico": den.servico, "id_veiculo": den.id_veiculo,
-            "stop_name": den.stop_name, "ocorrido_em": iso_z(den.ocorrido_em), "descricao": den.descricao}
+            "stop_name": den.stop_name, "ocorrido_em": iso_z(den.ocorrido_em), "descricao": den.descricao,
+            "origem": getattr(den.origem, "value", den.origem)}
 
 
 def refazer_triagens_pendentes(session: Session, triar: Callable | None = None) -> tuple[int, int]:

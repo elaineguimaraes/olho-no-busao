@@ -46,8 +46,14 @@ class Triagem:
     modelo: str
 
 
+NOTA_ALERTA = ("Alerta automático do detector proativo, não é relato de cidadão. ocorrido_em é o instante "
+               "da detecção, sempre alguns minutos depois dos registros citados na evidência (regra de corte): "
+               "essa diferença é esperada e não reduz a confiança. Avalie se a evidência sustenta o alerta.")
+
+
 def _mensagem(denuncia: dict, achado: Achado) -> str:
     entrada = {
+        **({"contexto": NOTA_ALERTA} if denuncia.get("origem") == "gps" else {}),
         "denuncia": {k: denuncia.get(k) for k in ("tipo", "servico", "id_veiculo", "stop_name", "ocorrido_em")}
         | {"relato": (denuncia.get("descricao") or "")[:400]},
         "achado_gps": {"resultado": achado.resultado, "confianca": round(achado.confianca, 2),

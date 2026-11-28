@@ -168,3 +168,10 @@ def test_replay_relogio_avanca_e_da_a_volta():
     r._carregado, r.inicio, r.fim, r.t0_real = True, 1000.0, 1000.0 + 3600, 50.0
     assert r.relogio(50.0) == 1000.0 and r.relogio(110.0) == 1060.0
     assert r.relogio(50.0 + 3600 + 30) == 1030.0
+
+
+def test_alerta_do_gps_vai_ao_modelo_com_contexto_de_alerta():
+    chamar, chamadas = _ia_falsa('{"recomendacao": "procedente", "confianca": 0.8, "justificativa": "Ok."}')
+    V.triar({"tipo": "comboio", "origem": "gps"}, Achado("confirmada", 0.8, "ok"), chamar=chamar)
+    V.triar({"tipo": "demora", "origem": "cidadao"}, Achado("confirmada", 0.8, "ok"), chamar=chamar)
+    assert V.NOTA_ALERTA in chamadas[0] and V.NOTA_ALERTA not in chamadas[1]
