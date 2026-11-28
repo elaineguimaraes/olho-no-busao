@@ -290,6 +290,14 @@ def gps_agora() -> tuple[dict[str, list[Registro]], float]:
         return {}, time.time()
 
 
+def gps_fora(max_idade_s: int = 180) -> bool:
+    """True se o GPS ao vivo da SMTR não atualiza há mais de 3 min (no replay nunca está fora)."""
+    f = _obter_fonte()
+    if isinstance(f, Replay):
+        return False
+    return f.ultima_atualizacao is None or time.time() - f.ultima_atualizacao > max_idade_s
+
+
 def estado() -> dict:
     """Situação da fonte de GPS (para diagnóstico/saúde). Sem dados de cidadão."""
     f = _obter_fonte()

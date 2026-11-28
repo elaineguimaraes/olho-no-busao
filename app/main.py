@@ -33,6 +33,9 @@ async def lifespan(_: FastAPI):
         from app.motor import aovivo
 
         aovivo.start()  # coleta do GPS da SMTR em segundo plano, não bloqueia a subida
+        from app.servicos import fila
+
+        fila.start()  # reconfere denúncias paradas ou verificadas com o GPS fora; refaz triagens pendentes
     yield
 
 
