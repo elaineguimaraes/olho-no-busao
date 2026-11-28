@@ -187,3 +187,22 @@ export interface FiltrosRanking extends FiltrosPainel {
   /** padrão 10 */
   limite?: number
 }
+
+// ---------- Chat web (POST /api/chat) ----------
+
+/** Corpo de POST /api/chat. Mande `texto` ou `lat`+`lon` (juntos). */
+export interface MensagemChat {
+  /** id devolvido pela resposta anterior; ausente = conversa nova */
+  sessao?: string
+  /** até 2000 caracteres */
+  texto?: string
+  lat?: number
+  lon?: number
+}
+
+export interface RespostaChat {
+  /** uuid hex gerado no servidor; reenvie na próxima mensagem */
+  sessao: string
+  /** mensagens do agente, na ordem (texto simples, pode ter *negrito*) */
+  respostas: string[]
+}

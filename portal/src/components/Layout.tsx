@@ -51,6 +51,9 @@ export function Layout() {
             <NavLink to="/denuncias" className={classeLink}>
               Denúncias
             </NavLink>
+            <NavLink to="/chat" className={classeLink} title="Converse com o agente">
+              Chat
+            </NavLink>
           </nav>
           <div className="ml-auto flex flex-wrap items-center gap-x-5 gap-y-1">
             <ToggleDemonstracao />

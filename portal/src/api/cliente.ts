@@ -7,11 +7,13 @@ import type {
   FiltrosMapa,
   FiltrosPainel,
   FiltrosRanking,
+  MensagemChat,
   NovaDecisao,
   PaginaDenuncias,
   PontoMapa,
   RankingLinha,
   RankingVeiculo,
+  RespostaChat,
   Resumo,
 } from './tipos'
 
@@ -163,4 +165,13 @@ export function mapa(filtros: FiltrosMapa = {}, signal?: AbortSignal): Promise<P
 export function urlExportacao(arquivo: 'eventos' | 'decisoes', incluirDemonstracao = true): string {
   const url = urlApi(`/api/exportar/${arquivo}.csv`)
   return incluirDemonstracao ? url : `${url}?demonstracao=false`
+}
+
+/** POST /api/chat (público, sem token). 400/422 entrada inválida; 503 atendente indisponível. */
+export function enviarChat(corpo: MensagemChat): Promise<RespostaChat> {
+  return requisitar('/api/chat', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(corpo),
+  })
 }

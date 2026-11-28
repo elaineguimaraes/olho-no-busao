@@ -3,6 +3,7 @@ import { createBrowserRouter, RouterProvider } from 'react-router-dom'
 import { ehErroApi } from './api/cliente'
 import { Layout } from './components/Layout'
 import { ProvedorDemonstracao } from './components/ProvedorDemonstracao'
+import Chat from './pages/Chat'
 import DetalheDenuncia from './pages/DetalheDenuncia'
 import ListaDenuncias from './pages/ListaDenuncias'
 import NaoEncontrado from './pages/NaoEncontrado'
@@ -29,6 +30,7 @@ const router = createBrowserRouter([
       { path: '/', element: <Painel /> },
       { path: '/denuncias', element: <ListaDenuncias /> },
       { path: '/denuncias/:protocolo', element: <DetalheDenuncia /> },
+      { path: '/chat', element: <Chat /> },
       { path: '*', element: <NaoEncontrado /> },
     ],
   },
