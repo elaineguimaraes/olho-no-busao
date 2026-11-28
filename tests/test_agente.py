@@ -324,7 +324,7 @@ def test_dispatcher_com_agente_nao_passa_wa_id(monkeypatch, envios, caplog):
     caplog.set_level(logging.DEBUG)
     asyncio.run(dispatcher.tratar_mensagem(_msg(texto_="quando chega o 999?")))
     assert envios == [("texto", WA_ID, "Opa! Me manda sua localização que eu acho o ponto."),
-                      ("localizacao", WA_ID, dispatcher.MSG_BOTAO_LOCALIZACAO)]
+                      ("texto", WA_ID, dispatcher.MSG_BOTAO_LOCALIZACAO)]
     cliente.roteiro = [texto("Achei o ponto.")]
     asyncio.run(dispatcher.tratar_mensagem(_msg(tipo=TIPO_LOCALIZACAO, lat=-22.9, lon_=-43.2, mid="wamid.2")))
     assert envios[-1] == ("texto", WA_ID, "Achei o ponto.")
@@ -463,7 +463,8 @@ def test_localizacao_depois_do_pedido_nao_vira_instabilidade(monkeypatch, envios
     textos = [e[2] for e in envios]
     assert dispatcher.MSG_INDISPONIVEL not in textos and cliente.recusas == 0
     assert textos[-2:] == ["O 999 chega no Ponto 2 em poucos minutos.", "De nada!"]
-    assert [e[0] for e in envios].count("localizacao") == 1
+    assert [e[2] for e in envios].count(dispatcher.MSG_BOTAO_LOCALIZACAO) == 1
+    assert [e[0] for e in envios].count("localizacao") == 0  # nada interativo: só texto puro
     # system fixo entre turnos; o horário vai na fala do cidadão
     assert len({json.dumps(c["system"]) for c in cliente.chamadas}) == 1
     assert "[Agora no Rio: 28/11/2026 11:12 (UTC-3)]" in cliente.chamadas[-1]["messages"][-1]["content"]
@@ -543,7 +544,7 @@ def test_pede_localizacao_uma_vez_e_resolve_ponto_por_texto(monkeypatch, envios,
                        ferramenta("prever_chegada", {"stop_id": "P2", "servico": "999"}, uid="tu_2"),
                        texto("Sem 999 no GPS vindo pro Ponto 2 agora. Se quiser, me manda a localização.")]
     asyncio.run(dispatcher.tratar_mensagem(_msg(texto_="tô no Ponto 2", mid="wamid.2")))
-    assert [e[0] for e in envios].count("localizacao") == 1  # o botão não volta
+    assert [e[2] for e in envios].count(dispatcher.MSG_BOTAO_LOCALIZACAO) == 1  # a instrução não volta
     assert envios[-1] == ("texto", WA_ID, "Sem 999 no GPS vindo pro Ponto 2 agora. Se quiser, me manda a localização.")
     achado = json.loads(cliente.chamadas[2]["messages"][-1]["content"][0]["content"])
     assert achado["pontos"][0]["stop_id"] == "P2" and achado["pontos"][0]["linhas"] == ["999"]

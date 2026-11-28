@@ -86,4 +86,4 @@ Testes automatizados (sem rede): `.venv/Scripts/python -m pytest tests/test_what
 
 ## WhatsApp Web e Desktop não exibem mensagens interativas
 
-Botões de resposta e o pedido de localização (`location_request_message`) aparecem no computador como "Não foi possível carregar a mensagem". Por isso o conteúdo vai sempre em **texto simples**, e o botão segue numa mensagem curta separada (`dispatcher._mostrar_menu` e `dispatcher._pedir_localizacao`). No computador, o cidadão digita *previsão* ou *denunciar*; a localização só sai pelo celular. Na demo, use o celular para o pedido de localização.
+Botões de resposta e o pedido de localização (`location_request_message`) aparecem no computador como "Não foi possível carregar a mensagem". Por isso **não enviamos nenhuma mensagem interativa**: tudo vai em texto simples, inclusive a instrução de como enviar a localização (`dispatcher._pedir_localizacao`). A localização só sai pelo celular (clipe > Localização); no computador, o cidadão escreve o nome do ponto, da rua ou de uma referência (ferramenta `buscar_ponto`).

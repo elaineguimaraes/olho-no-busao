@@ -3,7 +3,8 @@
 Contrato de `tratar_mensagem(msg)`:
 - Recebe uma `MensagemRecebida` já normalizada, deduplicada e com assinatura validada.
   É chamada em background, depois de o webhook já ter respondido 200 à Meta.
-- Responde ao cidadão usando `app.whatsapp.meta` (enviar_texto e pedir_localizacao).
+- Responde ao cidadão usando `app.whatsapp.meta` (enviar_texto; nada de mensagem interativa,
+  que o WhatsApp Web/Desktop mostra como "Não foi possível carregar a mensagem").
 - Guarda o estado da conversa em `app.whatsapp.sessao` (memória, 30 min). NUNCA persiste o
   `msg.wa_id`; para ligar a conversa a um registro no banco, use `sessao.id_anonimo`.
 - Em log, o número aparece só via `mascarar_telefone`. Não logue o texto do cidadão.
@@ -14,7 +15,7 @@ fica só em `sessao.dados["historico"]` (memória, 30 min). Sem fallback: sem ch
 Anthropic (depois de 1 nova tentativa), o cidadão recebe só o aviso de instabilidade (MSG_INDISPONIVEL), nunca
 respostas fixas. Erro de ferramenta não chega aqui: vira {"erro": ...} para o modelo explicar.
 
-Localização: o WhatsApp não entrega sozinho (a Cloud API só recebe quando o cidadão envia). O botão nativo vai
+Localização: o WhatsApp não entrega sozinho (a Cloud API só recebe quando o cidadão envia). A instrução de como enviar vai em texto puro,
 no máximo uma vez por conversa (`sessao.dados["pediu_localizacao"]`); depois disso, quem digita o ponto ou a rua
 é atendido pela ferramenta buscar_ponto.
 """
@@ -35,8 +36,8 @@ MSG_SO_TEXTO = "Por aqui eu entendo texto e localização. Pode escrever o que a
 # WhatsApp Web/Desktop não exibem mensagens interativas ("Não foi possível carregar a mensagem").
 # Por isso o texto do agente vai sempre em mensagem simples e o botão segue numa mensagem curta à parte.
 MSG_BOTAO_LOCALIZACAO = (
-    "Toque no botão para enviar sua localização. "
-    "No computador: envie a localização pelo celular (clipe > Localização)."
+    "Para enviar sua localização: toque no 📎 (clipe) > *Localização*. "
+    "No computador não dá: só pelo celular — ou escreva o nome do ponto, da rua ou de uma referência."
 )
 
 ETAPA_AGENTE = "agente"
@@ -47,8 +48,10 @@ MSG_ZERADA = "Prontinho, começamos do zero! Pode mandar sua pergunta ou denúnc
 
 
 async def _pedir_localizacao(wa_id: str, texto: str) -> None:
+    # Sem o botão nativo (location_request_message): no WhatsApp Web/Desktop ele vira
+    # "Não foi possível carregar a mensagem". A instrução vai em texto puro, que aparece em todo lugar.
     await meta.enviar_texto(wa_id, texto)
-    await meta.pedir_localizacao(wa_id, MSG_BOTAO_LOCALIZACAO)
+    await meta.enviar_texto(wa_id, MSG_BOTAO_LOCALIZACAO)
 
 
 def _entrada_do_agente(msg: MensagemRecebida) -> str | None:
