@@ -33,6 +33,14 @@ def init_db() -> None:
     from app import models  # noqa: F401  registra as tabelas
 
     SQLModel.metadata.create_all(engine)
+    if engine.dialect.name == "postgresql":
+        # Supabase expõe o schema public pela API REST: RLS ligada e sem políticas = só o backend
+        # (dono das tabelas) acessa. Idempotente.
+        from sqlalchemy import text
+
+        with engine.begin() as conn:
+            for tabela in SQLModel.metadata.tables:
+                conn.execute(text(f'ALTER TABLE "{tabela}" ENABLE ROW LEVEL SECURITY'))
 
 
 def get_session() -> Iterator[Session]:
