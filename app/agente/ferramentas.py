@@ -18,7 +18,7 @@ from pydantic import ValidationError
 from sqlmodel import Session
 
 from app import db
-from app.models import TipoDenuncia
+from app.models import TIPOS_SO_GPS, TipoDenuncia
 from app.motor import aovivo, regras
 from app.motor import servico as motor
 from app.motor.geo import KX, KY, iso
@@ -36,7 +36,7 @@ MAX_PONTOS = 3
 MAX_ONIBUS = 5
 HORIZONTE_MIN = 90           # previsão além disso não ajuda quem está no ponto
 AVISO_REPLAY = "Horário simulado: o GPS é um replay do dataset da SMTR, não o trânsito de agora."
-TIPOS = [t.value for t in TipoDenuncia]
+TIPOS = [t.value for t in TipoDenuncia if t not in TIPOS_SO_GPS]  # comboio/buraco: só alertas do GPS
 
 # ---------- caches por instância de GTFS ----------
 _indice: dict[int, dict] = {}
@@ -199,7 +199,7 @@ def registrar_denuncia(tipo: str, servico: str, descricao: str = "", stop_id: st
 def consultar_protocolo(protocolo: str) -> dict:
     with Session(db.engine) as session:
         det = denuncias.detalhe(session, str(protocolo))
-    if det is None:
+    if det is None or det.origem.value == "gps":  # alerta do GPS não é denúncia de cidadão
         return {"erro": "Protocolo não encontrado."}
     ultima_decisao = det.decisoes[-1] if det.decisoes else None
     return {

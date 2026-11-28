@@ -76,6 +76,16 @@ def verificar_denuncia(session: Session, denuncia_id: int, *,
     if aviso:  # o verificador também precisa saber que o GPS é histórico (modo de demonstração)
         achado = regras.Achado(achado.resultado, achado.confianca, aviso + achado.evidencia, achado.dados, achado.modelo)
 
+    v = gravar_triagem(session, den, achado, triar)
+    log.info("Denúncia %s verificada: gps=%s triagem=%s (%s)", den.protocolo, v.resultado_gps.value, v.recomendacao, v.modelo_triagem)
+    return v
+
+
+def gravar_triagem(session: Session, den: Denuncia, achado: regras.Achado, triar: Callable | None = None) -> Verificacao:
+    """Passa o achado do detector ao agente verificador, grava a Verificacao (os dois modelos e as duas
+    confianças) e põe a denúncia em aguardando_decisao. Usada na verificação de denúncia e na importação
+    dos alertas do GPS (scripts/importar_alertas.py)."""
+    tipo = getattr(den.tipo, "value", den.tipo)
     dados_den = {"tipo": tipo, "servico": den.servico, "id_veiculo": den.id_veiculo,
                  "stop_name": den.stop_name, "ocorrido_em": iso_z(den.ocorrido_em), "descricao": den.descricao}
     tri = (triar or verificador.triar)(dados_den, achado)
@@ -92,13 +102,12 @@ def verificar_denuncia(session: Session, denuncia_id: int, *,
         justificativa=tri.justificativa,
     )
     session.add(v)
-    den = session.get(Denuncia, denuncia_id)
+    session.refresh(den)
     if den.status in (StatusDenuncia.recebida, StatusDenuncia.verificando):   # não desfaz decisão já tomada
         den.status = StatusDenuncia.aguardando_decisao
         session.add(den)
     session.commit()
     session.refresh(v)
-    log.info("Denúncia %s verificada: gps=%s triagem=%s (%s)", den.protocolo, v.resultado_gps.value, v.recomendacao, v.modelo_triagem)
     return v
 
 

@@ -94,7 +94,8 @@ def test_lista_sem_filtro_e_formato(client, base):
     d = next(i for i in corpo["itens"] if i["protocolo"] == "FO-DDDDDD")
     assert d["resultado_gps"] is None and d["recomendacao"] is None
     assert set(a) == {"protocolo", "criada_em", "ocorrido_em", "canal", "tipo", "servico", "id_veiculo",
-                      "stop_name", "status", "resultado_gps", "recomendacao", "demonstracao"}
+                      "stop_name", "status", "resultado_gps", "recomendacao", "demonstracao", "origem"}
+    assert a["origem"] == "cidadao"
 
 
 @pytest.mark.parametrize("params,esperado", [
@@ -276,7 +277,7 @@ def test_resumo(client, base):
     assert r["por_status"]["procedente"] == 1 and r["por_status"]["improcedente"] == 1
     assert r["por_status"]["aguardando_decisao"] == 1 and r["por_status"]["recebida"] == 1
     assert r["por_status"]["arquivada"] == 0 and len(r["por_status"]) == 6
-    assert r["por_tipo"]["demora"] == 1 and r["por_tipo"]["outro"] == 0 and len(r["por_tipo"]) == 9
+    assert r["por_tipo"]["demora"] == 1 and r["por_tipo"]["outro"] == 0 and len(r["por_tipo"]) == len(TipoDenuncia)
     assert r["por_resultado_gps"] == {"confirmada": 2, "sem_evidencia": 0, "inconclusiva": 0, "nao_verificavel": 1}
     assert [h["hora"] for h in r["por_hora"]] == list(range(24))
     horas = {h["hora"]: h["total"] for h in r["por_hora"]}

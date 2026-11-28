@@ -1,14 +1,21 @@
-"""Painel: resumo (contagens, por hora no horário do Rio, concordância IA x servidor) e rankings."""
+"""Painel: resumo (contagens, por hora no horário do Rio, concordância IA x servidor) e rankings.
+
+Conta só denúncias de cidadãos (origem=cidadao): os alertas do GPS não inflam o ranking de denúncias.
+"""
 from datetime import datetime, timedelta
 from typing import Optional
 
 from sqlalchemy import case, func
 from sqlmodel import Session, select
 
-from app.models import DecisaoHumana, Denuncia, ResultadoGPS, StatusDenuncia, TipoDenuncia
+from app.models import DecisaoHumana, Denuncia, Origem, ResultadoGPS, StatusDenuncia, TipoDenuncia
 from app.schemas import HoraTotal, PainelResumo, RankingLinha, RankingVeiculo
 from app.servicos.denuncias import condicoes_periodo, ultima_decisao, ultima_verificacao
 from app.servicos.tempo import agora_utc_naive, hora_rio
+
+
+def _cond(desde: Optional[datetime], ate: Optional[datetime], demonstracao: Optional[bool]) -> list:
+    return condicoes_periodo(desde, ate, demonstracao) + [Denuncia.origem == Origem.cidadao]
 
 
 def _valor(v) -> str:
@@ -17,7 +24,7 @@ def _valor(v) -> str:
 
 def resumo(session: Session, desde: Optional[datetime] = None, ate: Optional[datetime] = None,
            demonstracao: Optional[bool] = None) -> PainelResumo:
-    cond = condicoes_periodo(desde, ate, demonstracao)
+    cond = _cond(desde, ate, demonstracao)
     total = session.exec(select(func.count(Denuncia.id)).where(*cond)).one()
     ultimas_24h = session.exec(
         select(func.count(Denuncia.id)).where(*cond, Denuncia.criada_em >= agora_utc_naive() - timedelta(hours=24))
@@ -72,7 +79,7 @@ def ranking_linhas(session: Session, limite: int = 10, desde: Optional[datetime]
             func.sum(case((ult.c.resultado_gps == ResultadoGPS.confirmada, 1), else_=0)),
         )
         .outerjoin(ult, ult.c.denuncia_id == Denuncia.id)
-        .where(*condicoes_periodo(desde, ate, demonstracao))
+        .where(*_cond(desde, ate, demonstracao))
         .group_by(Denuncia.servico).order_by(total.desc(), Denuncia.servico).limit(limite)
     ).all()
     return [RankingLinha(servico=s, total=t, procedentes=p or 0, confirmadas_gps=c or 0) for s, t, p, c in linhas]
@@ -84,7 +91,7 @@ def ranking_veiculos(session: Session, limite: int = 10, desde: Optional[datetim
     linhas = session.exec(
         select(Denuncia.id_veiculo, Denuncia.servico, total,
                func.sum(case((Denuncia.status == StatusDenuncia.procedente, 1), else_=0)))
-        .where(*condicoes_periodo(desde, ate, demonstracao), Denuncia.id_veiculo.is_not(None), Denuncia.id_veiculo != "")
+        .where(*_cond(desde, ate, demonstracao), Denuncia.id_veiculo.is_not(None), Denuncia.id_veiculo != "")
         .group_by(Denuncia.id_veiculo, Denuncia.servico)
         .order_by(total.desc(), Denuncia.id_veiculo).limit(limite)
     ).all()

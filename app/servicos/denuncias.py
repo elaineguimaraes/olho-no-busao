@@ -7,7 +7,7 @@ from sqlalchemy import func, or_
 from sqlmodel import Session, select
 
 from app.models import (
-    Decisao, Denuncia, ResultadoGPS, StatusDenuncia, TipoDenuncia, Verificacao, novo_protocolo,
+    Decisao, Denuncia, Origem, ResultadoGPS, StatusDenuncia, TipoDenuncia, Verificacao, novo_protocolo,
 )
 from app.schemas import (
     DecisaoEntrada, DenunciaDetalhe, DenunciaEntrada, DenunciaResumo, PaginaDenuncias, PontoMapa,
@@ -36,6 +36,7 @@ class Filtros:
     desde: Optional[datetime] = None
     ate: Optional[datetime] = None
     demonstracao: Optional[bool] = None
+    origem: Optional[Origem] = None
     q: Optional[str] = None
 
 
@@ -80,6 +81,8 @@ def _condicoes(f: Filtros, ult) -> list:
         cond.append(Denuncia.status.in_(f.status))
     if f.resultado_gps:
         cond.append(ult.c.resultado_gps.in_(f.resultado_gps))
+    if f.origem is not None:
+        cond.append(Denuncia.origem == f.origem)
     termo = (f.q or "").strip().lower()
     if termo:
         cond.append(or_(
@@ -113,8 +116,14 @@ def listar(session: Session, f: Filtros, ordem: str = "-criada_em", pagina: int 
     return PaginaDenuncias(itens=[_resumo(*l) for l in linhas], total=total, pagina=pagina, por_pagina=por_pagina)
 
 
+def normalizar_protocolo(protocolo: str) -> str:
+    """FO-XXXXXX (cidadão) em maiúsculas; ev-NNNN (alerta do GPS, = id_evento de eventos.csv) em minúsculas."""
+    p = protocolo.strip()
+    return p.lower() if p.lower().startswith("ev-") else p.upper()
+
+
 def buscar(session: Session, protocolo: str) -> Optional[Denuncia]:
-    return session.exec(select(Denuncia).where(Denuncia.protocolo == protocolo.strip().upper())).first()
+    return session.exec(select(Denuncia).where(Denuncia.protocolo == normalizar_protocolo(protocolo))).first()
 
 
 def detalhe(session: Session, protocolo: str) -> Optional[DenunciaDetalhe]:

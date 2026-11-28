@@ -11,7 +11,7 @@ from sqlmodel import Session
 
 from app.config import Settings, get_settings
 from app.db import get_session
-from app.models import ResultadoGPS, StatusDenuncia, TipoDenuncia
+from app.models import Origem, ResultadoGPS, StatusDenuncia, TipoDenuncia
 from app.schemas import (
     DecisaoEntrada, DenunciaCriada, DenunciaDetalhe, DenunciaEntrada, PaginaDenuncias, PainelResumo, PontoMapa,
     ProtocoloPublico, RankingLinha, RankingVeiculo,
@@ -44,10 +44,11 @@ def filtros(
     desde: Optional[datetime] = None,
     ate: Optional[datetime] = None,
     demonstracao: Optional[bool] = None,
+    origem: Optional[Origem] = None,
     q: Optional[str] = Query(default=None, max_length=200),
 ) -> Filtros:
     return Filtros(servico=servico, id_veiculo=id_veiculo, tipo=tipo, status=status, resultado_gps=resultado_gps,
-                   desde=desde, ate=ate, demonstracao=demonstracao, q=q)
+                   desde=desde, ate=ate, demonstracao=demonstracao, origem=origem, q=q)
 
 
 def _validar_periodo(desde: Optional[datetime], ate: Optional[datetime]) -> None:
@@ -95,7 +96,7 @@ def decidir_denuncia(protocolo: str, entrada: DecisaoEntrada, session: Session =
 @router.get("/protocolo/{protocolo}", response_model=ProtocoloPublico)
 def andamento_protocolo(protocolo: str, session: Session = Depends(get_session)):
     den = srv.buscar(session, protocolo)
-    if den is None:
+    if den is None or den.origem == Origem.gps:  # alerta do GPS não é denúncia de cidadão
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Protocolo não encontrado")
     return den
 

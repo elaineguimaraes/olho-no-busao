@@ -1,7 +1,9 @@
 import { Link } from 'react-router-dom'
 import { useDenuncias } from '../api/hooks'
 import { Carregando, Erro, Vazio } from '../components/Estados'
-import { SeloDemonstracao, SeloStatus } from '../components/Selos'
+import { ROTULO_ORIGEM } from '../api/rotulos'
+import { ORIGENS, type Origem } from '../api/tipos'
+import { SeloDemonstracao, SeloOrigem, SeloStatus } from '../components/Selos'
 import { POR_PAGINA_PADRAO, useFiltrosDenunciasUrl } from '../lib/filtrosUrl'
 
 // STUB: prova a fiação (filtros na URL → hook → estados). A tela completa é da pessoa do portal.
@@ -22,12 +24,28 @@ import { POR_PAGINA_PADRAO, useFiltrosDenunciasUrl } from '../lib/filtrosUrl'
 // TODO(portal): P1: refetchInterval de 15 s (INTERVALO_ATUALIZACAO_MS em hooks.ts).
 
 export default function ListaDenuncias() {
-  const [filtros] = useFiltrosDenunciasUrl()
+  const [filtros, setFiltros] = useFiltrosDenunciasUrl()
   const consulta = useDenuncias({ ordem: '-criada_em', por_pagina: POR_PAGINA_PADRAO, ...filtros })
 
   return (
     <section>
       <h1 className="text-2xl font-semibold">Denúncias</h1>
+
+      <label className="mt-3 inline-flex items-center gap-2 text-sm text-texto-suave">
+        Origem
+        <select
+          value={filtros.origem ?? ''}
+          onChange={(e) => setFiltros({ ...filtros, origem: (e.target.value || undefined) as Origem | undefined })}
+          className="rounded-cartao border border-borda bg-superficie px-2 py-1 text-texto"
+        >
+          <option value="">Todas</option>
+          {ORIGENS.map((o) => (
+            <option key={o} value={o}>
+              {ROTULO_ORIGEM[o]}
+            </option>
+          ))}
+        </select>
+      </label>
 
       <div className="mt-4">
         {consulta.isPending ? (
@@ -46,6 +64,7 @@ export default function ListaDenuncias() {
                     {d.protocolo}
                   </Link>
                   <SeloStatus status={d.status} />
+                  <SeloOrigem origem={d.origem} />
                   <SeloDemonstracao demonstracao={d.demonstracao} />
                 </li>
               ))}

@@ -1,6 +1,6 @@
 // Rótulos em português e cores dos selos (docs/PORTAL.md, "Regras de interface").
 // As classes do Tailwind ficam escritas por inteiro aqui para o Tailwind encontrá-las no build.
-import type { Canal, DecisaoHumana, Recomendacao, ResultadoGps, Status, Tipo } from './tipos'
+import type { Canal, DecisaoHumana, Origem, Recomendacao, ResultadoGps, Status, Tipo } from './tipos'
 
 export const ROTULO_TIPO: Record<Tipo, string> = {
   passou_direto: 'Não parou no ponto',
@@ -12,6 +12,8 @@ export const ROTULO_TIPO: Record<Tipo, string> = {
   conservacao: 'Conservação / ar-condicionado',
   conduta: 'Conduta da tripulação',
   outro: 'Outro',
+  comboio: 'Comboio (ônibus juntos)',
+  buraco: 'Intervalo longo entre ônibus',
 }
 
 export const ROTULO_RESULTADO_GPS: Record<ResultadoGps, string> = {
@@ -72,7 +74,16 @@ export const ROTULO_DECISAO_HUMANA: Record<DecisaoHumana, string> = {
 export const ROTULO_CANAL: Record<Canal, string> = {
   whatsapp: 'WhatsApp',
   web: 'Web',
+  gps: 'Detector do GPS',
 }
+
+export const ROTULO_ORIGEM: Record<Origem, string> = {
+  cidadao: 'Cidadão',
+  gps: 'Alerta do GPS',
+}
+
+/** Selo "Alerta do GPS": cheio, na cor de destaque, para não confundir com os selos de status (só tokens do tema). */
+export const COR_ORIGEM_GPS = 'bg-destaque text-texto-invertido ring-destaque'
 
 export const ROTULO_DEMONSTRACAO = 'Demonstração'
 export const COR_DEMONSTRACAO = 'bg-demonstracao-fundo text-demonstracao ring-demonstracao/30'

@@ -3,13 +3,15 @@
 import type { ReactNode } from 'react'
 import {
   COR_DEMONSTRACAO,
+  COR_ORIGEM_GPS,
   COR_RESULTADO_GPS,
   COR_STATUS,
   ROTULO_DEMONSTRACAO,
+  ROTULO_ORIGEM,
   ROTULO_RESULTADO_GPS,
   ROTULO_STATUS,
 } from '../api/rotulos'
-import type { ResultadoGps, Status } from '../api/tipos'
+import type { Origem, ResultadoGps, Status } from '../api/tipos'
 
 function Selo({ cor, children, titulo }: { cor: string; children: ReactNode; titulo?: string }) {
   return (
@@ -40,6 +42,16 @@ export function SeloDemonstracao({ demonstracao }: { demonstracao: boolean }) {
   return (
     <Selo cor={COR_DEMONSTRACAO} titulo="Dado de exemplo gerado pelo seed, não é uma denúncia real">
       {ROTULO_DEMONSTRACAO}
+    </Selo>
+  )
+}
+
+/** Só aparece em alertas do detector proativo (origem "gps"): não há cidadão por trás deles. */
+export function SeloOrigem({ origem }: { origem: Origem }) {
+  if (origem !== 'gps') return null
+  return (
+    <Selo cor={COR_ORIGEM_GPS} titulo="Alerta gerado pelo detector sobre o GPS da SMTR, não é denúncia de cidadão">
+      {ROTULO_ORIGEM.gps}
     </Selo>
   )
 }

@@ -29,10 +29,39 @@ if _url.startswith("sqlite"):
         cur.close()
 
 
+def migrar(eng) -> None:
+    """Migração mínima e idempotente para bancos criados antes de `denuncia.origem` e dos tipos de alerta.
+
+    create_all não altera tabela existente. Roda a cada subida; não faz nada se já estiver migrado.
+    """
+    from sqlalchemy import text
+
+    from app.models import Canal, Origem, TipoDenuncia
+
+    if eng.dialect.name == "postgresql":
+        # ALTER TYPE ... ADD VALUE fora de transação (o valor novo só pode ser usado depois do commit)
+        with eng.connect().execution_options(isolation_level="AUTOCOMMIT") as conn:
+            for tipo_pg, enum in (("tipodenuncia", TipoDenuncia), ("canal", Canal)):
+                for item in enum:
+                    conn.execute(text(f"ALTER TYPE {tipo_pg} ADD VALUE IF NOT EXISTS '{item.value}'"))
+            valores = ", ".join(f"'{o.value}'" for o in Origem)
+            conn.execute(text(f"DO $$ BEGIN CREATE TYPE origem AS ENUM ({valores}); "
+                              "EXCEPTION WHEN duplicate_object THEN NULL; END $$"))
+            conn.execute(text("ALTER TABLE denuncia ADD COLUMN IF NOT EXISTS origem origem NOT NULL DEFAULT 'cidadao'"))
+            conn.execute(text("CREATE INDEX IF NOT EXISTS ix_denuncia_origem ON denuncia (origem)"))
+    elif eng.dialect.name == "sqlite":
+        with eng.begin() as conn:
+            colunas = {linha[1] for linha in conn.execute(text("PRAGMA table_info(denuncia)"))}
+            if colunas and "origem" not in colunas:
+                conn.execute(text("ALTER TABLE denuncia ADD COLUMN origem VARCHAR(7) NOT NULL DEFAULT 'cidadao'"))
+            conn.execute(text("CREATE INDEX IF NOT EXISTS ix_denuncia_origem ON denuncia (origem)"))
+
+
 def init_db() -> None:
     from app import models  # noqa: F401  registra as tabelas
 
     SQLModel.metadata.create_all(engine)
+    migrar(engine)
     if engine.dialect.name == "postgresql":
         # Supabase expõe o schema public pela API REST: RLS ligada e sem políticas = só o backend
         # (dono das tabelas) acessa. Idempotente.

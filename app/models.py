@@ -31,11 +31,23 @@ class TipoDenuncia(str, Enum):
     conservacao = "conservacao"  # ônibus em mau estado, ar-condicionado
     conduta = "conduta"  # comportamento de motorista ou cobrador
     outro = "outro"
+    # só alertas do detector proativo (origem=gps; mesmos valores de eventos.csv). O cidadão não escolhe.
+    comboio = "comboio"  # dois ônibus da mesma linha e sentido juntos em vários pontos
+    buraco = "buraco"  # intervalo entre passagens muito acima do programado
+
+
+TIPOS_SO_GPS = frozenset({TipoDenuncia.comboio, TipoDenuncia.buraco})
+
+
+class Origem(str, Enum):
+    cidadao = "cidadao"  # denúncia anônima (WhatsApp ou chat web)
+    gps = "gps"  # alerta do detector proativo (eventos.csv), protocolo = id_evento ("ev-0001")
 
 
 class Canal(str, Enum):
     whatsapp = "whatsapp"
     web = "web"
+    gps = "gps"  # alerta do detector proativo (origem=gps); nunca usado pelo cidadão
 
 
 class StatusDenuncia(str, Enum):
@@ -82,6 +94,7 @@ class Denuncia(SQLModel, table=True):
     stop_name: Optional[str] = None
     status: StatusDenuncia = Field(default=StatusDenuncia.recebida, index=True)
     demonstracao: bool = False  # True em dados de exemplo; o portal mostra o selo "demonstração"
+    origem: Origem = Field(default=Origem.cidadao, index=True)
 
 
 class Verificacao(SQLModel, table=True):

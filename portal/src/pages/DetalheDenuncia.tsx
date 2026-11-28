@@ -2,7 +2,7 @@ import { Link, useParams } from 'react-router-dom'
 import { ehErroApi } from '../api/cliente'
 import { useDenuncia } from '../api/hooks'
 import { Carregando, Erro, Vazio } from '../components/Estados'
-import { SeloDemonstracao, SeloGps, SeloStatus } from '../components/Selos'
+import { SeloDemonstracao, SeloGps, SeloOrigem, SeloStatus } from '../components/Selos'
 
 // STUB: prova a fiação (rota → hook → estados). A tela completa é da pessoa do portal.
 //
@@ -20,6 +20,8 @@ import { SeloDemonstracao, SeloGps, SeloStatus } from '../components/Selos'
 //   * Campo "Seu nome (servidor)" lembrado no localStorage (lerOperador/gravarOperador em lib/armazenamento.ts).
 //   * Sem token (lerToken() vazio) ou erro 401 (ehErro401(mutation.error)) → abrir <ModalToken /> e reenviar.
 //   * Depois de decidir, os hooks já atualizam detalhe, lista e painel (invalidação em useDecidir).
+// - Alerta do GPS (origem === 'gps', protocolo "ev-NNNN"): mostrar <SeloOrigem />; não há cidadão por trás,
+//   então o texto de anonimato ("denúncia anônima") não aparece e o relato é a descrição do detector.
 // TODO(portal): P1: mapa com a posição (latitude/longitude) usando react-leaflet.
 
 export default function DetalheDenuncia() {
@@ -46,6 +48,7 @@ export default function DetalheDenuncia() {
             <h1 className="font-mono text-2xl font-semibold">{consulta.data.protocolo}</h1>
             <SeloStatus status={consulta.data.status} />
             <SeloGps resultado={consulta.data.resultado_gps} />
+            <SeloOrigem origem={consulta.data.origem} />
             <SeloDemonstracao demonstracao={consulta.data.demonstracao} />
           </div>
         )}

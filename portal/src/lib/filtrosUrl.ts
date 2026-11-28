@@ -5,11 +5,13 @@ import { useSearchParams } from 'react-router-dom'
 import { montarQuery } from '../api/cliente'
 import {
   ORDENS,
+  ORIGENS,
   RESULTADOS_GPS,
   STATUS,
   TIPOS,
   type FiltrosDenuncias,
   type Ordem,
+  type Origem,
 } from '../api/tipos'
 
 export const POR_PAGINA_PADRAO = 50
@@ -48,6 +50,7 @@ export function lerFiltrosDaUrl(sp: URLSearchParams): FiltrosDenuncias {
     desde: texto(sp, 'desde'),
     ate: texto(sp, 'ate'),
     demonstracao: booleano(sp, 'demonstracao'),
+    origem: (ORIGENS as readonly string[]).includes(sp.get('origem') ?? '') ? (sp.get('origem') as Origem) : undefined,
     q: texto(sp, 'q'),
     ordem: (ORDENS as readonly string[]).includes(ordem ?? '') ? (ordem as Ordem) : undefined,
     pagina: inteiro(sp, 'pagina'),

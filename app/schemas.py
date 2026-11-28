@@ -7,7 +7,9 @@ from typing import Annotated, Literal, Optional
 
 from pydantic import AfterValidator, BaseModel, ConfigDict, Field, PlainSerializer, field_validator
 
-from app.models import Canal, DecisaoHumana, Recomendacao, ResultadoGPS, StatusDenuncia, TipoDenuncia
+from app.models import (
+    TIPOS_SO_GPS, Canal, DecisaoHumana, Origem, Recomendacao, ResultadoGPS, StatusDenuncia, TipoDenuncia,
+)
 from app.servicos.tempo import agora_utc_naive, iso_z, para_utc
 
 # Datetime que aceita qualquer fuso (sem fuso = UTC) e sai sempre como "2026-11-28T14:05:00Z".
@@ -37,6 +39,20 @@ class DenunciaEntrada(BaseModel):
     longitude: Optional[float] = Field(default=None, ge=-180, le=180)
     stop_id: Optional[Annotated[str, Field(max_length=40)]] = None
     stop_name: Optional[Annotated[str, Field(max_length=200)]] = None
+
+    @field_validator("tipo")
+    @classmethod
+    def _tipo_do_cidadao(cls, v: TipoDenuncia) -> TipoDenuncia:
+        if v in TIPOS_SO_GPS:
+            raise ValueError(f"tipo '{v.value}' é exclusivo dos alertas do GPS")
+        return v
+
+    @field_validator("canal")
+    @classmethod
+    def _canal_do_cidadao(cls, v: Canal) -> Canal:
+        if v == Canal.gps:
+            raise ValueError("canal 'gps' é exclusivo dos alertas do GPS")
+        return v
 
     @field_validator("id_veiculo", "stop_id", "stop_name")
     @classmethod
@@ -85,6 +101,7 @@ class DenunciaResumo(_Saida):
     resultado_gps: Optional[ResultadoGPS] = None
     recomendacao: Optional[Recomendacao] = None
     demonstracao: bool
+    origem: Origem = Origem.cidadao
 
 
 class VerificacaoSaida(_Saida):

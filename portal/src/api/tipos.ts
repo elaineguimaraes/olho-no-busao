@@ -14,6 +14,9 @@ export const TIPOS = [
   'conservacao',
   'conduta',
   'outro',
+  // só em alertas do GPS (origem "gps"); o cidadão não escolhe
+  'comboio',
+  'buraco',
 ] as const
 export type Tipo = (typeof TIPOS)[number]
 
@@ -36,8 +39,13 @@ export type Recomendacao = (typeof RECOMENDACOES)[number]
 export const DECISOES_HUMANAS = ['aceitou', 'rejeitou', 'ajustou'] as const
 export type DecisaoHumana = (typeof DECISOES_HUMANAS)[number]
 
-export const CANAIS = ['whatsapp', 'web'] as const
+/** "gps" só em alertas do GPS (origem "gps"). */
+export const CANAIS = ['whatsapp', 'web', 'gps'] as const
 export type Canal = (typeof CANAIS)[number]
+
+/** "cidadao" = denúncia anônima; "gps" = alerta do detector proativo (protocolo = id_evento, ex.: "ev-0001"). */
+export const ORIGENS = ['cidadao', 'gps'] as const
+export type Origem = (typeof ORIGENS)[number]
 
 /** Valores aceitos em `resultado_final` no POST de decisão. */
 export const RESULTADOS_FINAIS = ['procedente', 'improcedente', 'arquivada'] as const
@@ -63,6 +71,7 @@ export interface DenunciaResumo {
   /** Da verificação mais recente; null se ainda não houver verificação ou triagem. */
   recomendacao: Recomendacao | null
   demonstracao: boolean
+  origem: Origem
 }
 
 export interface Verificacao {
@@ -172,6 +181,8 @@ export interface FiltrosDenuncias extends FiltrosPainel {
   status?: Status[]
   /** repetível */
   resultado_gps?: ResultadoGps[]
+  /** omitido = todas */
+  origem?: Origem
   /** busca em descricao e stop_name */
   q?: string
   ordem?: Ordem

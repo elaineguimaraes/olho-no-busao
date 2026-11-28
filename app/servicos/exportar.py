@@ -1,6 +1,6 @@
 """Exportação de eventos.csv (por padrão só dados reais: o seed nunca vai para a entrega) e decisoes.csv nos formatos de referencias/modelo-*.csv, com id_evento = protocolo.
 
-- eventos.csv: uma linha por denúncia já verificada, com a verificação mais recente.
+- eventos.csv: uma linha por denúncia já verificada (cidadão ou alerta do GPS), com a verificação mais recente.
 - decisoes.csv: uma linha por denúncia com decisão vigente (a última) e triagem do agente verificador.
   A trilha completa de decisões fica no detalhe da denúncia; aqui vai só a decisão que vale,
   para que a concordância do arquivo seja a mesma do painel.
@@ -11,7 +11,7 @@ from typing import Optional
 
 from sqlmodel import Session, select
 
-from app.models import Decisao, Denuncia, Verificacao
+from app.models import Decisao, Denuncia, Origem, Verificacao
 from app.servicos.tempo import iso_z
 
 COLUNAS_EVENTOS = ["id_evento", "detectado_em", "tipo", "servico", "id_veiculo", "stop_id",
@@ -59,7 +59,9 @@ def eventos_csv(session: Session, demonstracao: Optional[bool] = False) -> str:
         if d.id not in verifs:
             continue
         v = verifs[d.id][-1]
-        linhas.append((v.criada_em, [d.protocolo, iso_z(v.criada_em), _v(d.tipo), d.servico, _v(d.id_veiculo),
+        # alerta do GPS: detectado_em é o instante da detecção original (= ocorrido_em), não o da importação
+        detectado = d.ocorrido_em if d.origem == Origem.gps else v.criada_em
+        linhas.append((detectado, [d.protocolo, iso_z(detectado), _v(d.tipo), d.servico, _v(d.id_veiculo),
                                      _v(d.stop_id), d.descricao, v.evidencia, _num(v.confianca_detector),
                                      v.modelo_detector]))
     linhas.sort(key=lambda x: x[0])

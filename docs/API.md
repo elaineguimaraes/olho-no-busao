@@ -17,12 +17,13 @@ Fonte da verdade entre o backend e o portal. **Mudou um campo? Atualize este arq
 
 | Campo | Valores |
 | --- | --- |
-| `tipo` | `passou_direto`, `demora`, `nao_passou`, `desvio`, `velocidade`, `lotacao`, `conservacao`, `conduta`, `outro` |
+| `tipo` | `passou_direto`, `demora`, `nao_passou`, `desvio`, `velocidade`, `lotacao`, `conservacao`, `conduta`, `outro`, `comboio`, `buraco` (os dois últimos só em alertas do GPS) |
 | `status` | `recebida`, `verificando`, `aguardando_decisao`, `procedente`, `improcedente`, `arquivada` |
 | `resultado_gps` | `confirmada`, `sem_evidencia`, `inconclusiva`, `nao_verificavel` |
 | `recomendacao` | `procedente`, `improcedente`, `inconclusiva` |
 | `decisao_humana` | `aceitou`, `rejeitou`, `ajustou` |
-| `canal` | `whatsapp`, `web` |
+| `canal` | `whatsapp`, `web`, `gps` (`gps` só em alertas do GPS) |
+| `origem` | `cidadao` (denúncia anônima), `gps` (alerta do detector proativo) |
 
 Rótulos em português para a tela ficam no portal (ex.: `passou_direto` → "Não parou no ponto").
 
@@ -43,11 +44,14 @@ Rótulos em português para a tela ficam no portal (ex.: `passou_direto` → "N�
   "status": "aguardando_decisao",
   "resultado_gps": "confirmada",
   "recomendacao": "procedente",
-  "demonstracao": false
+  "demonstracao": false,
+  "origem": "cidadao"
 }
 ```
 
 `resultado_gps` e `recomendacao` vêm da verificação mais recente e são `null` se ainda não houver verificação.
+
+**Alertas do GPS (`origem: "gps"`).** Os eventos proativos de maior confiança de `eventos.csv` (comboio, buraco, desvio) entram no mesmo fluxo das denúncias com `scripts/importar_alertas.py`: `protocolo` = `id_evento` (`"ev-0001"`), `canal` = `gps`, `ocorrido_em` = `detectado_em` do evento, `descricao` = descrição do evento, uma verificação com o achado do detector (`resultado_gps: confirmada`, evidência e confiança do CSV) e a triagem do agente verificador; status `aguardando_decisao`. São dados reais do GPS histórico da SMTR (`demonstracao: false`) e não têm cidadão por trás.
 
 ### `DenunciaDetalhe`
 
@@ -101,6 +105,7 @@ Lista paginada. Todos os filtros são opcionais e combináveis.
 | `resultado_gps` | `confirmada` | pode repetir |
 | `desde`, `ate` | `2026-11-28T13:00:00Z` | filtram `ocorrido_em` |
 | `demonstracao` | `false` | omitido = todas |
+| `origem` | `gps` | `cidadao` ou `gps`; omitido = todas |
 | `q` | `ouro preto` | busca em `descricao` e `stop_name` |
 | `ordem` | `-criada_em` | `criada_em`, `-criada_em`, `ocorrido_em`, `-ocorrido_em` |
 | `pagina`, `por_pagina` | `1`, `50` | `por_pagina` máximo 200 (acima disso é reduzido a 200) |
@@ -111,7 +116,7 @@ Valor fora das enumerações, `ordem` desconhecida ou data inválida devolvem 42
 
 ### `GET /api/denuncias/{protocolo}`
 
-Resposta: `DenunciaDetalhe`. Devolve 404 se o protocolo não existir.
+Resposta: `DenunciaDetalhe` (denúncia ou alerta do GPS). Devolve 404 se o protocolo não existir. `FO-...` é lido em maiúsculas e `ev-...` em minúsculas.
 
 ### `POST /api/denuncias/{protocolo}/decisao` (requer token)
 
@@ -127,7 +132,7 @@ Corpo:
 
 ### `GET /api/painel/resumo`
 
-Parâmetros opcionais: `desde`, `ate`, `demonstracao`.
+Parâmetros opcionais: `desde`, `ate`, `demonstracao`. O resumo e os rankings contam **só denúncias de cidadãos** (`origem=cidadao`): alertas do GPS não inflam o ranking de denúncias. Para ver os alertas, use `GET /api/denuncias?origem=gps`.
 
 ```json
 {
@@ -178,9 +183,9 @@ Ignora as denúncias sem coordenadas.
 
 ### `GET /api/exportar/eventos.csv` e `GET /api/exportar/decisoes.csv`
 
-São os arquivos de entrega do desafio, nos formatos de `referencias/modelo-eventos.csv` e `modelo-decisoes.csv`, com `id_evento = protocolo`. Por padrão exporta **só dados reais** (`demonstracao=false`), para o seed nunca ir para a entrega; `demonstracao=true` exporta só os de demonstração. Datas em UTC com `Z`; confianças com 2 casas.
+São os arquivos de entrega do desafio (denúncias e alertas do GPS), nos formatos de `referencias/modelo-eventos.csv` e `modelo-decisoes.csv`, com `id_evento = protocolo`. Por padrão exporta **só dados reais** (`demonstracao=false`), para o seed nunca ir para a entrega; `demonstracao=true` exporta só os de demonstração. Datas em UTC com `Z`; confianças com 2 casas.
 
-- **`eventos.csv`**: uma linha por denúncia com pelo menos uma verificação, usando a mais recente. `detectado_em` = `criada_em` da verificação; `tipo`, `servico`, `id_veiculo`, `stop_id` e `descricao` da denúncia; `evidencia`, `confianca` (= `confianca_detector`) e `modelo_detector` da verificação.
+- **`eventos.csv`**: uma linha por denúncia com pelo menos uma verificação, usando a mais recente. `detectado_em` = `criada_em` da verificação (nos alertas do GPS, `ocorrido_em`, o instante da detecção original); `tipo`, `servico`, `id_veiculo`, `stop_id` e `descricao` da denúncia; `evidencia`, `confianca` (= `confianca_detector`) e `modelo_detector` da verificação.
 - **`decisoes.csv`**: uma linha por denúncia com decisão vigente (a última) e verificação com `modelo_triagem`, para a concordância bater com a do painel (a trilha completa fica no detalhe). Usa a verificação mais recente até `decidido_em`: `avaliado_em` = `criada_em` dela, `modelo_triagem`, `confianca_triagem`, `recomendacao` e `justificativa`. `texto_sugerido` fica vazio (não há texto sugerido na triagem de denúncias). `decisao_humana`, `operador` e `decidido_em` vêm da decisão; `texto_final` = `resultado_final` seguido de `: observacao` quando houver (ex.: `improcedente: Veículo estava em outra linha.`).
 - Nos dados de demonstração, `modelo_triagem` é `demonstracao` e a evidência começa com `[demonstração]`.
 
@@ -188,7 +193,7 @@ São os arquivos de entrega do desafio, nos formatos de `referencias/modelo-even
 
 ### `GET /api/protocolo/{protocolo}`
 
-Andamento para o cidadão, sem dados internos:
+Andamento para o cidadão, sem dados internos. Alerta do GPS (`origem: "gps"`) devolve 404: não é denúncia de cidadão.
 
 ```json
 { "protocolo": "FO-7K3P9Q", "tipo": "passou_direto", "servico": "483", "criada_em": "...", "status": "procedente" }
@@ -203,6 +208,7 @@ Usado pelo chat web e pelos testes. O agente do WhatsApp chama a mesma função 
   "ocorrido_em": "2026-11-28T13:50:00Z", "latitude": -22.95, "longitude": -43.18, "stop_id": null, "stop_name": null }
 ```
 
+- `tipo` `comboio`/`buraco` e `canal` `gps` são exclusivos dos alertas do GPS e devolvem 422.
 - Opcionais: `canal` (padrão `web`), `descricao`, `id_veiculo` (gravado em maiúsculas), `ocorrido_em` (omitido = agora; qualquer fuso é convertido para UTC, sem fuso = UTC; mais de 10 min no futuro devolve 422), `latitude`, `longitude`, `stop_id` e `stop_name`.
 - `servico` e `id_veiculo` têm de ser texto (`483` como número devolve 422).
 
