@@ -1,5 +1,9 @@
+import { useQueryClient } from '@tanstack/react-query'
 import { useEffect, useState } from 'react'
-import { NavLink, Outlet } from 'react-router-dom'
+import { NavLink, Outlet, useLocation } from 'react-router-dom'
+import { EVENTO_TOKEN_RECUSADO } from '../api/cliente'
+import { gravarToken, lerToken } from '../lib/armazenamento'
+import { ModalToken } from './ModalToken'
 import { formatarRelogioRio } from '../lib/datas'
 import { useDemonstracao } from '../lib/demonstracao'
 
@@ -38,6 +42,35 @@ const classeLink = ({ isActive }: { isActive: boolean }) =>
       : 'text-marca-clara hover:bg-superficie/10 hover:text-texto-invertido'
   }`
 
+/** Todo o portal (menos o /chat do cidadão) exige o token do servidor: pede ao abrir e quando a API recusar. */
+function PortaoToken() {
+  const { pathname } = useLocation()
+  const queryClient = useQueryClient()
+  const [temToken, setTemToken] = useState(() => Boolean(lerToken()))
+  const [recusado, setRecusado] = useState(false)
+  useEffect(() => {
+    const aoRecusar = () => {
+      gravarToken(null)
+      setRecusado(true)
+      setTemToken(false)
+    }
+    window.addEventListener(EVENTO_TOKEN_RECUSADO, aoRecusar)
+    return () => window.removeEventListener(EVENTO_TOKEN_RECUSADO, aoRecusar)
+  }, [])
+  return (
+    <ModalToken
+      aberto={!temToken && !pathname.startsWith('/chat')}
+      tokenInvalido={recusado}
+      aoFechar={() => undefined}
+      aoSalvar={() => {
+        setTemToken(true)
+        setRecusado(false)
+        void queryClient.invalidateQueries()
+      }}
+    />
+  )
+}
+
 export function Layout() {
   return (
     <div className="flex min-h-screen flex-col">
@@ -67,6 +100,7 @@ export function Layout() {
         </div>
       </header>
       <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-6">
+        <PortaoToken />
         <Outlet />
       </main>
       <footer className="border-t border-borda bg-superficie">

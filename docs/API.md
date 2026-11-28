@@ -10,8 +10,9 @@ Fonte da verdade entre o backend e o portal. **Mudou um campo? Atualize este arq
 
 ## Autenticação
 
-- **Leituras** (`GET`) são abertas, para o jurado navegar sem login.
-- **Ações do servidor** (`POST .../decisao`) exigem `Authorization: Bearer <PORTAL_ADMIN_TOKEN>`. O portal pede o token numa tela simples e guarda no `localStorage`.
+- **Todas as rotas do portal** (leituras de denúncias, painel, mapa, exportação e a decisão) exigem `Authorization: Bearer <PORTAL_ADMIN_TOKEN>`. Nenhum dado de denúncia sai sem token. O portal pede o token ao abrir e guarda no `localStorage`; o jurado recebe o token por canal privado.
+- **Públicas (sem token):** `POST /api/denuncias`, `POST /api/chat` e `GET /api/protocolo/{protocolo}`, que devolve **só** `{"protocolo", "status"}` (sem alerta do GPS nem demonstração).
+- Em produção (`APP_ENV=prod`) a API não sobe com token vazio, `troque-me` ou com menos de 24 caracteres.
 
 ## Enumerações
 
@@ -196,7 +197,7 @@ São os arquivos de entrega do desafio (denúncias e alertas do GPS), nos format
 Andamento para o cidadão, sem dados internos. Alerta do GPS (`origem: "gps"`) devolve 404: não é denúncia de cidadão.
 
 ```json
-{ "protocolo": "FO-7K3P9Q", "tipo": "passou_direto", "servico": "483", "criada_em": "...", "status": "procedente" }
+{ "protocolo": "FO-7K3P9Q", "status": "procedente" }
 ```
 
 ### `POST /api/denuncias`

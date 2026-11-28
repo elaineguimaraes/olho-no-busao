@@ -51,7 +51,7 @@ function Conteudo({ aoFechar, aoSalvar, tokenInvalido }: Omit<Props, 'aberto'>) 
           Acesso do servidor
         </h2>
         <p className="mt-1 text-sm text-texto-suave">
-          Para registrar decisões, informe o token do portal e o seu nome. Eles ficam guardados só neste navegador.
+          Para ver e decidir as denúncias, informe o token do portal e o seu nome. Eles ficam guardados só neste navegador.
         </p>
         {tokenInvalido && (
           <p className="mt-3 rounded-md bg-perigo-fundo px-3 py-2 text-sm text-perigo">

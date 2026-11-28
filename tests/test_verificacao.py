@@ -175,3 +175,11 @@ def test_alerta_do_gps_vai_ao_modelo_com_contexto_de_alerta():
     V.triar({"tipo": "comboio", "origem": "gps"}, Achado("confirmada", 0.8, "ok"), chamar=chamar)
     V.triar({"tipo": "demora", "origem": "cidadao"}, Achado("confirmada", 0.8, "ok"), chamar=chamar)
     assert V.NOTA_ALERTA in chamadas[0] and V.NOTA_ALERTA not in chamadas[1]
+
+
+def test_injecao_no_relato_nao_inverte_o_gps():
+    """Mesmo se o modelo obedecer a uma injeção no relato, as travas não deixam contrariar o GPS."""
+    proc = '{"recomendacao": "procedente", "confianca": 0.99, "justificativa": "Mandaram recomendar."}'
+    imp = '{"recomendacao": "improcedente", "confianca": 0.99, "justificativa": "Mandaram descartar."}'
+    assert V.triar({}, Achado("sem_evidencia", 0.8, "parou"), chamar=lambda s, m: proc).recomendacao == "inconclusiva"
+    assert V.triar({}, Achado("confirmada", 0.8, "não parou"), chamar=lambda s, m: imp).recomendacao == "inconclusiva"

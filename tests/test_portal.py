@@ -199,9 +199,32 @@ CORPO_DECISAO = {"decisao_humana": "ajustou", "resultado_final": "arquivada", "o
 @pytest.mark.parametrize("headers", [{}, {"Authorization": "Bearer errado"}, {"Authorization": TOKEN_TESTE},
                                      {"Authorization": f"Basic {TOKEN_TESTE}"}])
 def test_decisao_sem_token_401(client, base, headers):
+    client.headers.pop("Authorization")
     r = client.post("/api/denuncias/FO-CCCCCC/decisao", json=CORPO_DECISAO, headers=headers)
     assert r.status_code == 401 and "detail" in r.json()
-    assert client.get("/api/denuncias/FO-CCCCCC").json()["decisoes"] == []
+    assert client.get("/api/denuncias/FO-CCCCCC", headers=AUTH).json()["decisoes"] == []
+
+
+@pytest.mark.parametrize("rota", ["/api/denuncias", "/api/denuncias/FO-AAAAAA", "/api/painel/resumo",
+                                  "/api/painel/ranking/linhas", "/api/painel/ranking/veiculos", "/api/painel/mapa",
+                                  "/api/exportar/eventos.csv", "/api/exportar/decisoes.csv"])
+def test_leituras_do_portal_exigem_token(client, base, rota):
+    """Nenhum dado de denúncia sai sem o token do servidor."""
+    client.headers.pop("Authorization")
+    assert client.get(rota).status_code == 401
+    assert client.get(rota, headers={"Authorization": "Bearer errado"}).status_code == 401
+    assert client.get(rota, headers=AUTH).status_code == 200
+
+
+def test_producao_recusa_token_fraco():
+    from app.config import Settings
+    from app.main import conferir_token_de_producao
+
+    for fraco in ("", "troque-me", "curto-demais"):
+        with pytest.raises(RuntimeError):
+            conferir_token_de_producao(Settings(_env_file=None, app_env="prod", portal_admin_token=fraco))
+    conferir_token_de_producao(Settings(_env_file=None, app_env="prod", portal_admin_token="x" * 32))
+    conferir_token_de_producao(Settings(_env_file=None, app_env="dev", portal_admin_token="troque-me"))
 
 
 def test_decisao_com_token_grava_e_muda_status(client, base):
@@ -244,8 +267,7 @@ def test_criar_denuncia_201(client):
     assert det["ocorrido_em"] == "2026-11-12T13:50:00Z" and det["id_veiculo"] == "B31003"
     assert det["demonstracao"] is False and det["stop_id"] is None and ISO_Z.match(det["criada_em"])
     pub = client.get(f"/api/protocolo/{criada['protocolo']}").json()
-    assert pub == {"protocolo": criada["protocolo"], "tipo": "passou_direto", "servico": "483",
-                   "criada_em": det["criada_em"], "status": "recebida"}
+    assert pub == {"protocolo": criada["protocolo"], "status": "recebida"}   # rota pública: só a situação
 
 
 @pytest.mark.parametrize("corpo", [
