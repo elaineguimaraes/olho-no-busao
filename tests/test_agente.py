@@ -599,3 +599,17 @@ def test_comando_oculto_zerar_apaga_a_sessao(monkeypatch, envios):
     cliente.roteiro = [texto("Entendi!")]
     asyncio.run(dispatcher.tratar_mensagem(_msg(texto_="quero --zerar a conversa", mid="wamid.3")))
     assert sessoes.obter(WA_ID) is not None
+
+
+def test_registrar_confere_se_a_linha_passa_no_local(session, gtfs_sintetico, agendadas):
+    """Linha que não para no ponto informado: pede confirmação antes de gravar; confirmada, grava."""
+    r = ferramentas.registrar_denuncia(tipo="passou_direto", servico="483", descricao="x", stop_id="P2")
+    assert r["confirmar_linha"] is True and r["registrada"] is False and r["linhas_que_passam_perto"] == ["999"]
+    assert agendadas == []
+    assert ferramentas.registrar_denuncia(tipo="passou_direto", servico="999", descricao="x",
+                                          stop_id="P2")["protocolo"].startswith("FO-")
+    r = ferramentas.registrar_denuncia(tipo="passou_direto", servico="483", descricao="x", stop_id="P2",
+                                       linha_confirmada=True)
+    assert r["protocolo"].startswith("FO-")
+    # desvio é justamente estar fora do trajeto: não pede confirmação
+    assert "protocolo" in ferramentas.registrar_denuncia(tipo="desvio", servico="483", descricao="x", stop_id="P2")

@@ -218,11 +218,40 @@ def veiculos_proximos(servico: str, lat: float, lon: float, quando: str | None =
     return out
 
 
+RAIO_LINHA_M = 400   # linhas que param a até 400 m do local contam como "passa ali"
+
+
+def linhas_no_local(stop_id: str | None, lat: float | None, lon: float | None) -> set[str] | None:
+    """Linhas (servico) que param no ponto informado ou a até RAIO_LINHA_M do local. None se não dá para saber."""
+    try:
+        g = _g()
+        if stop_id and str(stop_id).strip() in g.pontos:
+            p = g.pontos[str(stop_id).strip()]
+            lat, lon = p[1], p[2]
+        if lat is None or lon is None:
+            return None
+        la, lo = _coord(lat, lon)
+        perto = [sid for sid, p in g.pontos.items() if _dist(la, lo, p[1], p[2]) <= RAIO_LINHA_M]
+        return {x["servico"] for sid in perto for x in _linhas(g, sid)} if perto else None
+    except Exception:  # noqa: BLE001 sem GTFS a conferência não bloqueia o registro
+        return None
+
+
 def registrar_denuncia(tipo: str, servico: str, descricao: str = "", stop_id: str | None = None,
                        id_veiculo: str | None = None, ocorrido_em: str | None = None,
-                       lat: float | None = None, lon: float | None = None, *, canal: str = "whatsapp") -> dict:
+                       lat: float | None = None, lon: float | None = None, linha_confirmada: bool = False,
+                       *, canal: str = "whatsapp") -> dict:
     if tipo not in TIPOS:
         return {"erro": f"Tipo inválido. Use um destes: {', '.join(TIPOS)}."}
+    # Confere no GTFS se a linha passa onde o cidadão disse (desvio é justamente estar fora do trajeto).
+    if tipo != "desvio" and not linha_confirmada:
+        linhas = linhas_no_local(stop_id, lat, lon)
+        sv = str(servico).strip().upper()
+        if linhas is not None and sv not in {x.upper() for x in linhas}:
+            return {"confirmar_linha": True, "registrada": False,
+                    "mensagem": f"Pelo GTFS, a linha {servico} não passa nesse local. Peça ao cidadão para confirmar "
+                                "a linha. Se ele confirmar mesmo assim, chame de novo com linha_confirmada=true.",
+                    "linhas_que_passam_perto": sorted(linhas)[:15]}
     stop_name = None
     if stop_id:
         try:
@@ -309,7 +338,9 @@ DEFINICOES: list[dict] = [
          "descricao": {"type": "string", "description": "Relato em poucas palavras, sem nome nem telefone."},
          "stop_id": _TXT, "id_veiculo": _TXT,
          "ocorrido_em": {"type": "string", "description": "ISO 8601 com fuso, ex.: 2026-11-28T13:50:00-03:00"},
-         "lat": _NUM, "lon": _NUM}, "required": ["tipo", "servico", "descricao"]}},
+         "lat": _NUM, "lon": _NUM,
+         "linha_confirmada": {"type": "boolean", "description": "true só depois de o cidadão reconfirmar uma linha "
+                              "que, pelo GTFS, não passa no local."}}, "required": ["tipo", "servico", "descricao"]}},
     {"name": "consultar_protocolo",
      "description": "Só a situação (status) da denúncia do próprio cidadão, pelo protocolo exato FO-XXXXXX. "
                     "Não devolve nenhum outro dado da denúncia.",
