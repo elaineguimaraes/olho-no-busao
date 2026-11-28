@@ -1,56 +1,132 @@
-import { Link, useParams } from 'react-router-dom'
+import { Link, useNavigate, useParams } from 'react-router-dom'
 import { ehErroApi } from '../api/cliente'
 import { useDenuncia } from '../api/hooks'
+import { ROTULO_CANAL, ROTULO_TIPO, SEM_VALOR } from '../api/rotulos'
+import type { DenunciaDetalhe } from '../api/tipos'
 import { Carregando, Erro, Vazio } from '../components/Estados'
+import { FOCO } from '../components/denuncias/formatos'
+import { FormDecisao } from '../components/denuncias/FormDecisao'
+import { HistoricoDecisoes } from '../components/denuncias/HistoricoDecisoes'
+import { Campo, Cartao, CartaoRecomendacao, CartaoVerificacao } from '../components/denuncias/Verificacao'
 import { SeloDemonstracao, SeloGps, SeloOrigem, SeloStatus } from '../components/Selos'
+import { formatarDataRio } from '../lib/datas'
 
-// STUB: prova a fiação (rota → hook → estados). A tela completa é da pessoa do portal.
-//
-// TODO(portal): Detalhe (/denuncias/:protocolo) segundo docs/PORTAL.md, P0:
-// - Relato: tipo (ROTULO_TIPO), descrição, linha, ônibus, ponto, quando ocorreu e quando foi
-//   recebida (formatarDataRio), canal (ROTULO_CANAL). Campos null → SEM_VALOR.
-// - Verificação pelo GPS (última de `verificacoes`): SeloGps, evidência, confianca_detector, modelo_detector.
-//   Texto de indício ("GPS confirma o relato"), nunca "infração comprovada".
-// - Recomendação do agente: recomendacao, confianca_triagem, justificativa, modelo_triagem (podem ser null).
-// - Histórico de decisões (trilha de auditoria, `decisoes` em ordem cronológica; a vigente é a última).
-// - Ação do servidor com useDecidir(protocolo):
-//   * Aceitar → { decisao_humana: 'aceitou', resultado_final: <recomendação> } (só se a recomendação
-//     for procedente/improcedente; "inconclusiva" não é resultado_final válido).
-//   * Rejeitar → 'rejeitou' com o resultado contrário. Ajustar → 'ajustou' + procedente/improcedente/arquivada + observação.
-//   * Campo "Seu nome (servidor)" lembrado no localStorage (lerOperador/gravarOperador em lib/armazenamento.ts).
-//   * Sem token (lerToken() vazio) ou erro 401 (ehErro401(mutation.error)) → abrir <ModalToken /> e reenviar.
-//   * Depois de decidir, os hooks já atualizam detalhe, lista e painel (invalidação em useDecidir).
-// - Alerta do GPS (origem === 'gps', protocolo "ev-NNNN"): mostrar <SeloOrigem />; não há cidadão por trás,
-//   então o texto de anonimato ("denúncia anônima") não aparece e o relato é a descrição do detector.
-// TODO(portal): P1: mapa com a posição (latitude/longitude) usando react-leaflet.
+// Detalhe (/denuncias/:protocolo), docs/PORTAL.md P0 3: relato, verificação do GPS, recomendação,
+// decisão do servidor e histórico. Alerta do GPS (origem "gps") não tem cidadão por trás.
+
+function Relato({ d }: { d: DenunciaDetalhe }) {
+  const ehGps = d.origem === 'gps'
+  return (
+    <Cartao titulo={ehGps ? 'Alerta' : 'Relato'} id="titulo-relato">
+      <p className="whitespace-pre-line text-base text-texto">
+        {d.descricao || (ehGps ? 'Sem descrição do detector.' : 'O cidadão não escreveu descrição.')}
+      </p>
+      <dl className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        <Campo rotulo="Tipo">{ROTULO_TIPO[d.tipo]}</Campo>
+        <Campo rotulo="Linha">
+          <span className="font-mono">{d.servico || SEM_VALOR}</span>
+        </Campo>
+        <Campo rotulo="Ônibus">
+          <span className="font-mono">{d.id_veiculo ?? SEM_VALOR}</span>
+        </Campo>
+        <Campo rotulo="Ponto">
+          {d.stop_name ?? SEM_VALOR}
+          {d.stop_id && <span className="ml-2 font-mono text-sm text-texto-suave">({d.stop_id})</span>}
+        </Campo>
+        <Campo rotulo={ehGps ? 'Detectado em' : 'Quando ocorreu'}>{formatarDataRio(d.ocorrido_em)}</Campo>
+        <Campo rotulo={ehGps ? 'Entrou na fila em' : 'Recebida em'}>{formatarDataRio(d.criada_em)}</Campo>
+        <Campo rotulo="Canal">{ROTULO_CANAL[d.canal]}</Campo>
+        {d.latitude !== null && d.longitude !== null && (
+          <Campo rotulo="Posição">
+            <span className="font-mono text-sm">
+              {d.latitude.toFixed(5)}, {d.longitude.toFixed(5)}
+            </span>
+          </Campo>
+        )}
+      </dl>
+    </Cartao>
+  )
+}
+
+function Conteudo({ d }: { d: DenunciaDetalhe }) {
+  const ehGps = d.origem === 'gps'
+  const ultima = d.verificacoes.at(-1)
+  return (
+    <>
+      <div className="flex flex-wrap items-center gap-2">
+        <h1 className="font-mono text-2xl font-semibold text-texto">{d.protocolo}</h1>
+        <SeloStatus status={d.status} />
+        <SeloGps resultado={d.resultado_gps} />
+        <SeloOrigem origem={d.origem} />
+        <SeloDemonstracao demonstracao={d.demonstracao} />
+      </div>
+      <p className="mt-1 text-base text-texto-suave">
+        {ehGps
+          ? 'Alerta detectado pelo GPS: gerado pelo detector sobre os dados de GPS da SMTR, sem cidadão por trás.'
+          : `Denúncia anônima do cidadão, recebida pelo canal ${ROTULO_CANAL[d.canal]}. Nenhum dado de quem denunciou é guardado.`}
+      </p>
+      {d.demonstracao && (
+        <p className="mt-2 rounded-md bg-demonstracao-fundo px-3 py-2 text-sm text-demonstracao">
+          Dado de demonstração gerado pelo seed. Não é uma denúncia real.
+        </p>
+      )}
+
+      <div className="mt-5 grid gap-5 lg:grid-cols-3">
+        <div className="space-y-5 lg:col-span-2">
+          <Relato d={d} />
+          <CartaoVerificacao verificacoes={d.verificacoes} />
+          <CartaoRecomendacao verificacao={ultima} />
+        </div>
+        <div className="space-y-5">
+          <FormDecisao
+            key={d.protocolo}
+            protocolo={d.protocolo}
+            recomendacao={ultima?.recomendacao ?? null}
+            jaDecidida={d.decisoes.length > 0}
+          />
+          <HistoricoDecisoes decisoes={d.decisoes} />
+        </div>
+      </div>
+    </>
+  )
+}
 
 export default function DetalheDenuncia() {
   const { protocolo } = useParams<{ protocolo: string }>()
   const consulta = useDenuncia(protocolo)
+  const navegar = useNavigate()
 
   return (
     <section>
-      <Link to="/denuncias" className="text-sm text-blue-700 hover:underline">
+      <Link
+        to="/denuncias"
+        onClick={(e) => {
+          // veio da lista: volta para ela com os mesmos filtros e a mesma página
+          const idx = (window.history.state as { idx?: number } | null)?.idx ?? 0
+          if (idx > 0) {
+            e.preventDefault()
+            navegar(-1)
+          }
+        }}
+        className={`rounded text-sm font-medium text-marca hover:underline ${FOCO}`}>
         ← Voltar para a lista
       </Link>
 
       <div className="mt-4">
         {consulta.isPending ? (
-          <Carregando />
+          <Carregando mensagem="Carregando denúncia…" />
         ) : consulta.isError ? (
           ehErroApi(consulta.error) && consulta.error.naoEncontrado ? (
-            <Vazio mensagem={`Não existe denúncia com o protocolo ${protocolo}.`} />
+            <Vazio mensagem={`Não existe denúncia com o protocolo ${protocolo}.`}>
+              <Link to="/denuncias" className={`rounded text-sm font-medium text-marca hover:underline ${FOCO}`}>
+                Ver a lista de denúncias
+              </Link>
+            </Vazio>
           ) : (
             <Erro erro={consulta.error} aoTentarDeNovo={() => consulta.refetch()} />
           )
         ) : (
-          <div className="flex flex-wrap items-center gap-2">
-            <h1 className="font-mono text-2xl font-semibold">{consulta.data.protocolo}</h1>
-            <SeloStatus status={consulta.data.status} />
-            <SeloGps resultado={consulta.data.resultado_gps} />
-            <SeloOrigem origem={consulta.data.origem} />
-            <SeloDemonstracao demonstracao={consulta.data.demonstracao} />
-          </div>
+          <Conteudo d={consulta.data} />
         )}
       </div>
     </section>
