@@ -30,7 +30,8 @@ if _url.startswith("sqlite"):
 
 
 def migrar(eng) -> None:
-    """Migração mínima e idempotente para bancos criados antes de `denuncia.origem` e dos tipos de alerta.
+    """Migração mínima e idempotente para bancos criados antes de `denuncia.origem` e dos tipos de alerta,
+    e agora também para a tabela `usuario`.
 
     create_all não altera tabela existente. Roda a cada subida; não faz nada se já estiver migrado.
     """
@@ -49,6 +50,21 @@ def migrar(eng) -> None:
                               "EXCEPTION WHEN duplicate_object THEN NULL; END $$"))
             conn.execute(text("ALTER TABLE denuncia ADD COLUMN IF NOT EXISTS origem origem NOT NULL DEFAULT 'cidadao'"))
             conn.execute(text("CREATE INDEX IF NOT EXISTS ix_denuncia_origem ON denuncia (origem)"))
+            # Tabela usuario (PostgreSQL)
+            conn.execute(text("""
+                CREATE TABLE IF NOT EXISTS usuario (
+                    id SERIAL PRIMARY KEY,
+                    nome VARCHAR NOT NULL,
+                    email VARCHAR NOT NULL UNIQUE,
+                    senha_hash VARCHAR NOT NULL,
+                    perfil VARCHAR(10) NOT NULL DEFAULT 'servidor',
+                    ativo BOOLEAN NOT NULL DEFAULT TRUE,
+                    criado_em TIMESTAMP NOT NULL DEFAULT NOW()
+                )
+            """))
+            conn.execute(text("CREATE INDEX IF NOT EXISTS ix_usuario_email ON usuario (email)"))
+            conn.execute(text("CREATE INDEX IF NOT EXISTS ix_usuario_perfil ON usuario (perfil)"))
+            conn.execute(text("CREATE INDEX IF NOT EXISTS ix_usuario_ativo ON usuario (ativo)"))
     elif eng.dialect.name == "sqlite":
         with eng.begin() as conn:
             colunas = {linha[1] for linha in conn.execute(text("PRAGMA table_info(denuncia)"))}

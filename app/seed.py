@@ -307,8 +307,24 @@ def main() -> None:
     init_db()
     with Session(engine) as session:
         n = semear(session, args.quantidade, args.reset)
+        # Cria o usuário admin padrão se não existir
+        _criar_admin_padrao(session)
     if n:
         print(f"Criadas {n} denúncias de demonstração em {time.perf_counter() - inicio:.1f} s.")
+
+
+def _criar_admin_padrao(session: Session) -> None:
+    """Cria o usuário admin padrão (admin@smtr.rio / olho@2026!) se não existir."""
+    from app.models import Usuario, PerfilUsuario
+    from app.servicos.auth import buscar_por_email, criar_usuario
+    EMAIL = "admin@smtr.rio"
+    SENHA = "olho@2026!"
+    if not buscar_por_email(session, EMAIL):
+        u = criar_usuario(session, "Administrador SMTR", EMAIL, SENHA, PerfilUsuario.admin)
+        print(f"Usuário admin criado: {u.email} (senha: {SENHA})")
+        print("ATENÇÃO: Altere a senha em produção via /api/usuarios/{id}")
+    else:
+        print(f"Usuário admin já existe: {EMAIL}")
 
 
 if __name__ == "__main__":
