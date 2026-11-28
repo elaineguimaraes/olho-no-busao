@@ -7,7 +7,8 @@ from sqlmodel import select
 from app.models import AcaoFiscalizacao, ResultadoGPS, StatusDenuncia, StatusFiscalizacao
 from tests.test_portal import AUTH, ISO_Z, nova, verificar
 
-PROCEDENTE = {"decisao_humana": "aceitou", "resultado_final": "procedente", "operador": "Ana (SMTR)"}
+PROCEDENTE = {"decisao_humana": "aceitou", "resultado_final": "procedente", "operador": "Ana (SMTR)",
+              "enviar_fiscalizacao": True}
 
 
 @pytest.fixture
@@ -33,6 +34,25 @@ def test_decidir_de_novo_nao_duplica(client, session, cenario):
     client.post("/api/denuncias/FO-PPPPP1/decisao", json={**PROCEDENTE, "decisao_humana": "ajustou"})
     acoes = session.exec(select(AcaoFiscalizacao).where(AcaoFiscalizacao.denuncia_id == cenario["p1"].id)).all()
     assert len(acoes) == 1
+
+
+def test_procedente_sem_envio_nao_cria(client, session, cenario):
+    r = client.post("/api/denuncias/FO-PPPPP3/decisao", json={**PROCEDENTE, "enviar_fiscalizacao": False})
+    assert r.status_code == 200 and r.json()["status"] == "procedente" and r.json()["fiscalizacao"] is None
+    assert len(session.exec(select(AcaoFiscalizacao)).all()) == 2
+    assert "FO-PPPPP3" not in [i["protocolo"] for i in client.get("/api/fiscalizacao").json()]
+
+
+def test_procedente_sem_envio_retira_acao_pendente(client, cenario):
+    sem_envio = {k: v for k, v in PROCEDENTE.items() if k != "enviar_fiscalizacao"}
+    client.post("/api/denuncias/FO-PPPPP1/decisao", json=sem_envio)
+    assert [i["protocolo"] for i in client.get("/api/fiscalizacao").json()] == ["FO-PPPPP2"]
+
+
+def test_procedente_sem_envio_mantem_acao_em_campo(client, cenario):
+    client.post("/api/fiscalizacao/FO-PPPPP1", json={"status": "em_campo"})
+    client.post("/api/denuncias/FO-PPPPP1/decisao", json={**PROCEDENTE, "enviar_fiscalizacao": False})
+    assert client.get("/api/denuncias/FO-PPPPP1").json()["fiscalizacao"]["status"] == "em_campo"
 
 
 def test_decisao_nao_procedente_nao_cria(client, session, cenario):
@@ -121,19 +141,3 @@ def test_detalhe_traz_fiscalizacao(client, cenario):
     assert f["status"] == "pendente" and f["responsavel"] == "Ana (SMTR)" and f["observacao"] == ""
     assert ISO_Z.match(f["criada_em"]) and ISO_Z.match(f["atualizada_em"])
     assert client.get("/api/denuncias/FO-PPPPP3").json()["fiscalizacao"] is None
-
-
-def test_preencher_pendentes_abre_acao_para_procedente_antiga(session):
-    from app.models import AcaoFiscalizacao, Denuncia, StatusDenuncia, TipoDenuncia
-    from app.servicos.fiscalizacao import preencher_pendentes
-    from app.servicos.tempo import agora_utc_naive
-    from sqlmodel import select
-
-    den = Denuncia(tipo=TipoDenuncia.demora, servico="483", ocorrido_em=agora_utc_naive(),
-                   status=StatusDenuncia.procedente)
-    session.add(den)
-    session.commit()
-    assert preencher_pendentes(session) == 1
-    assert preencher_pendentes(session) == 0  # idempotente
-    acao = session.exec(select(AcaoFiscalizacao).where(AcaoFiscalizacao.denuncia_id == den.id)).one()
-    assert acao.status.value == "pendente"

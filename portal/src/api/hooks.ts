@@ -107,7 +107,7 @@ export function useDecidir(protocolo: string) {
       await Promise.all([
         qc.invalidateQueries({ queryKey: chaves.denuncias() }), // lista e detalhe
         qc.invalidateQueries({ queryKey: chaves.painel() }), // resumo (concordância), rankings, mapa
-        qc.invalidateQueries({ queryKey: chaves.fiscalizacao() }), // procedente vira ação de fiscalização
+        qc.invalidateQueries({ queryKey: chaves.fiscalizacao() }), // procedente enviada vira ação de fiscalização
       ])
     },
   })

@@ -80,6 +80,8 @@ class DecisaoEntrada(BaseModel):
     resultado_final: Literal["procedente", "improcedente", "arquivada"]
     operador: Annotated[str, Field(min_length=1, max_length=80)]
     observacao: Annotated[str, Field(max_length=1000)] = ""
+    # Só vale com procedente: abre a ação de fiscalização em campo. Procedente sem ela fica só confirmada.
+    enviar_fiscalizacao: bool = False
 
 
 class FiscalizacaoEntrada(BaseModel):

@@ -51,7 +51,7 @@ export type Origem = (typeof ORIGENS)[number]
 export const RESULTADOS_FINAIS = ['procedente', 'improcedente', 'arquivada'] as const
 export type ResultadoFinal = (typeof RESULTADOS_FINAIS)[number]
 
-/** Etapa da ação de fiscalização em campo (criada quando a denúncia é decidida procedente). */
+/** Etapa da ação de fiscalização em campo (criada quando a denúncia procedente é enviada para fiscalização). */
 export const STATUS_FISCALIZACAO = ['pendente', 'em_campo', 'concluida'] as const
 export type StatusFiscalizacao = (typeof STATUS_FISCALIZACAO)[number]
 
@@ -121,7 +121,7 @@ export interface DenunciaDetalhe extends DenunciaResumo {
   verificacoes: Verificacao[]
   /** Ordem cronológica. A decisão vigente é a última. */
   decisoes: Decisao[]
-  /** Ação de fiscalização em campo; existe quando a denúncia foi decidida procedente. */
+  /** Ação de fiscalização em campo; existe quando a denúncia procedente foi enviada para fiscalização. */
   fiscalizacao: FiscalizacaoResumo | null
 }
 
@@ -206,6 +206,8 @@ export interface NovaDecisao {
   resultado_final: ResultadoFinal
   operador: string
   observacao: string
+  /** Só com procedente: abre a ação de fiscalização em campo. Sem ele, a denúncia fica só confirmada. */
+  enviar_fiscalizacao?: boolean
 }
 
 /** Erro padrão da API: {"detail": ...}. No 422 do FastAPI, detail é uma lista. */

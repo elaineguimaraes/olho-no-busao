@@ -1,4 +1,4 @@
-"""Fiscalização em campo: denúncia decidida procedente vira uma ação para a SMTR abordar a empresa.
+"""Fiscalização em campo: denúncia procedente enviada pelo servidor vira uma ação para a SMTR abordar a empresa.
 
 A ação nasce em `denuncias.decidir` (uma por denúncia). Se a decisão mudar depois, a ação fica no banco
 (auditoria), mas só aparece na lista e no detalhe enquanto a denúncia estiver procedente.
@@ -63,19 +63,3 @@ def atualizar(session: Session, protocolo: str, entrada: FiscalizacaoEntrada,
     session.refresh(acao)
     session.refresh(den)
     return _saida(acao, den, resultado_gps)
-
-
-def preencher_pendentes(session: Session) -> int:
-    """Abre a ação pendente das denúncias já procedentes que ainda não têm uma (decididas antes da fila existir).
-
-    Idempotente: roda a cada subida e não faz nada se todas já tiverem ação.
-    """
-    com_acao = select(AcaoFiscalizacao.denuncia_id)
-    sem_acao = session.exec(
-        select(Denuncia.id).where(Denuncia.status == StatusDenuncia.procedente, Denuncia.id.not_in(com_acao))
-    ).all()
-    agora = agora_utc_naive()
-    for den_id in sem_acao:
-        session.add(AcaoFiscalizacao(denuncia_id=den_id, criada_em=agora, atualizada_em=agora))
-    session.commit()
-    return len(sem_acao)

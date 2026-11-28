@@ -55,8 +55,8 @@
 - **Verificação pelo GPS:** selo, evidência (texto legível), confiança do detector. O modelo fica gravado (CSV e API), mas não aparece na tela.
 - **Recomendação do agente:** recomendação, confiança e justificativa.
 - **Histórico de decisões** (trilha de auditoria): quem, quando, decisão, resultado e observação.
-- **Ação do servidor:** três botões diretos, **Procedente** (vira ação de fiscalização), **Improcedente** e **Arquivar**, com a recomendação do agente marcada. Observação opcional. O portal calcula `decisao_humana` comparando com a recomendação: igual = `aceitou`, o oposto (procedente ↔ improcedente) = `rejeitou`, o resto = `ajustou`. O operador é o servidor logado.
-- **Fiscalização em campo:** quando procedente, cartão com a etapa (pendente, em campo, concluída), o registro da equipe e os botões para avançar.
+- **Ação do servidor:** quatro botões diretos: **Procedente · só confirmar** (pontua contra a linha e a empresa no ranking, sem equipe em campo; ex.: excesso de velocidade), **Procedente · enviar para fiscalização** (pontua no ranking e vira ação de campo), **Improcedente** e **Arquivar**, com a recomendação do agente marcada (`procedente` → só confirmar, `fiscalizar` → enviar). Observação opcional. O portal calcula `decisao_humana` comparando com a recomendação: igual = `aceitou`, o oposto (procedente ↔ improcedente) = `rejeitou`, o resto = `ajustou`. O operador é o servidor logado.
+- **Fiscalização em campo:** quando procedente e enviada para fiscalização, cartão com a etapa (pendente, em campo, concluída), o registro da equipe e os botões para avançar.
 - **Endpoints:** `GET /api/denuncias/{protocolo}` e `POST /api/denuncias/{protocolo}/decisao`.
 
 **4. Fiscalização em campo (`/portal/fiscalizacao`)**

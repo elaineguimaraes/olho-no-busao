@@ -150,7 +150,7 @@ export function decidir(protocolo: string, corpo: NovaDecisao): Promise<Denuncia
   })
 }
 
-/** GET /api/fiscalizacao: ações de fiscalização em campo (denúncias procedentes). */
+/** GET /api/fiscalizacao: ações de fiscalização em campo (denúncias procedentes enviadas para fiscalização). */
 export function listarFiscalizacao(filtros: FiltrosFiscalizacao = {}, signal?: AbortSignal): Promise<AcaoFiscalizacao[]> {
   return requisitar('/api/fiscalizacao', { params: filtros, signal })
 }

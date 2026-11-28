@@ -9,7 +9,7 @@ import { ControleFiscalizacao, SeloFiscalizacao } from '../components/fiscalizac
 import { SeloDemonstracao, SeloGps, SeloOrigem } from '../components/Selos'
 import { formatarDataRio } from '../lib/datas'
 
-// Fila de fiscalização em campo (/portal/fiscalizacao): toda denúncia decidida procedente vira uma ação.
+// Fila de fiscalização em campo (/portal/fiscalizacao): denúncia procedente que o servidor enviou para fiscalização vira uma ação.
 // Agrupada por linha, para a equipe abordar a empresa com todos os relatos da linha de uma vez.
 
 function agruparPorLinha(acoes: AcaoFiscalizacao[]): [string, AcaoFiscalizacao[]][] {
@@ -67,7 +67,7 @@ export default function Fiscalizacao() {
         Fiscalização em campo
       </h1>
       <p className="mt-1 text-sm text-texto-suave">
-        Denúncias decididas procedentes viram ações para a equipe de campo abordar a empresa da linha. Agrupadas por
+        Denúncias procedentes enviadas para fiscalização viram ações para a equipe de campo abordar a empresa da linha. Agrupadas por
         linha, da que tem mais relatos para a que tem menos.
       </p>
 
@@ -101,7 +101,7 @@ export default function Fiscalizacao() {
           <Vazio
             mensagem={
               aba === 'pendente'
-                ? 'Nenhuma ação pendente. Denúncias decididas procedentes aparecem aqui.'
+                ? 'Nenhuma ação pendente. Denúncias procedentes enviadas para fiscalização aparecem aqui.'
                 : 'Nenhuma ação nesta etapa.'
             }
           />

@@ -162,18 +162,19 @@ Resposta: `DenunciaDetalhe` (denúncia ou alerta do GPS). Devolve 404 se o proto
 Corpo:
 
 ```json
-{ "decisao_humana": "ajustou", "resultado_final": "improcedente", "operador": "Ana (SMTR)", "observacao": "Veículo estava em outra linha." }
+{ "decisao_humana": "ajustou", "resultado_final": "improcedente", "operador": "Ana (SMTR)", "observacao": "Veículo estava em outra linha.", "enviar_fiscalizacao": false }
 ```
 
-- `resultado_final` aceita `procedente`, `improcedente` ou `arquivada`. Quando a IA recomenda `fiscalizar` (o GPS não mede o relato: lotação, conservação, conduta, acessibilidade), aceitar é decidir `procedente`, que abre a ação de fiscalização em campo; no `decisoes.csv` conta como `aceitou`.
+- `resultado_final` aceita `procedente`, `improcedente` ou `arquivada`. Quando a IA recomenda `fiscalizar` (o GPS não mede o relato: lotação, conservação, conduta, acessibilidade), aceitar é decidir `procedente` com `enviar_fiscalizacao: true`; no `decisoes.csv` conta como `aceitou`.
+- `enviar_fiscalizacao` (booleano, padrão `false`, só vale com `procedente`): nem toda denúncia procedente pede equipe em campo (ex.: excesso de velocidade). Procedente, com ou sem envio, pontua contra a linha e o carro nos rankings do painel.
 - Com o token do Supabase, o `operador` gravado é o servidor logado (`user_metadata.nome` ou o e-mail), não o do corpo. Com o token estático, vale o `operador` do corpo.
 - Grava uma nova `Decisao`, sem apagar as anteriores (trilha de auditoria), e atualiza o `status` da denúncia para `resultado_final`.
-- `procedente` abre a ação de fiscalização em campo (`pendente`, `responsavel` = operador da decisão), uma só por denúncia: decidir procedente de novo não duplica. Outra decisão não apaga a ação; ela só some da lista e do detalhe enquanto a denúncia não estiver `procedente`.
+- `procedente` com `enviar_fiscalizacao: true` abre a ação de fiscalização em campo (`pendente`, `responsavel` = operador da decisão), uma só por denúncia: enviar de novo não duplica. `procedente` sem envio retira a ação que ainda estiver `pendente` (a que já está `em_campo` ou `concluida` fica). Outra decisão não apaga a ação; ela só some da lista e do detalhe enquanto a denúncia não estiver `procedente`.
 - Resposta: `DenunciaDetalhe` atualizado.
 
 ### `GET /api/fiscalizacao` (requer token)
 
-Ações de fiscalização em campo das denúncias com `status` `procedente`. Filtros opcionais e combináveis:
+Ações de fiscalização em campo das denúncias com `status` `procedente` que o servidor enviou para fiscalização. Filtros opcionais e combináveis:
 
 | Parâmetro | Exemplo | Observação |
 | --- | --- | --- |

@@ -1,5 +1,5 @@
-// Decisão do servidor no detalhe: três saídas diretas (procedente, improcedente, arquivar).
-// Procedente vira ação de fiscalização em campo (tela /portal/fiscalizacao).
+// Decisão do servidor no detalhe: procedente (só confirmar ou enviar para fiscalização), improcedente ou arquivar.
+// As duas procedentes contam contra a linha e o carro no ranking; só "enviar" abre a ação em campo (/portal/fiscalizacao).
 // O "aceitou / rejeitou / ajustou" exigido na auditoria é calculado aqui, comparando com a recomendação do agente.
 // POST /api/denuncias/{protocolo}/decisao exige login: o operador gravado é o servidor logado (Supabase Auth).
 import { useState, type FormEvent } from 'react'
@@ -13,11 +13,27 @@ import { FOCO } from './formatos'
 
 const MAX_OBSERVACAO = 1000
 
-const OPCOES: { valor: ResultadoFinal; titulo: string; explicacao: string; cor: string }[] = [
+/** Escolha na tela: as duas primeiras gravam `procedente`, e só a segunda abre a fiscalização em campo. */
+type Escolha = 'confirmar' | 'fiscalizar' | 'improcedente' | 'arquivada'
+
+const RESULTADO: Record<Escolha, ResultadoFinal> = {
+  confirmar: 'procedente',
+  fiscalizar: 'procedente',
+  improcedente: 'improcedente',
+  arquivada: 'arquivada',
+}
+
+const OPCOES: { valor: Escolha; titulo: string; explicacao: string; cor: string }[] = [
   {
-    valor: 'procedente',
-    titulo: 'Procedente',
-    explicacao: 'Vira ação de fiscalização em campo junto à empresa.',
+    valor: 'confirmar',
+    titulo: 'Procedente · só confirmar',
+    explicacao: 'Pontua contra a linha e a empresa no ranking, sem equipe em campo (ex.: excesso de velocidade).',
+    cor: 'border-sucesso bg-sucesso-fundo text-sucesso',
+  },
+  {
+    valor: 'fiscalizar',
+    titulo: 'Procedente · enviar para fiscalização',
+    explicacao: 'Pontua no ranking e vira ação de fiscalização em campo junto à empresa.',
     cor: 'border-sucesso bg-sucesso-fundo text-sucesso',
   },
   {
@@ -34,15 +50,17 @@ const OPCOES: { valor: ResultadoFinal; titulo: string; explicacao: string; cor: 
   },
 ]
 
-/** Compara a escolha do servidor com a recomendação do agente (trilha de auditoria e concordância IA × servidor). */
-/** A IA pode recomendar "fiscalizar" (o GPS não mede o relato): no portal isso equivale a Procedente, que abre a ação de campo. */
-function resultadoRecomendado(rec: Recomendacao | null): ResultadoFinal | null {
-  if (rec === 'fiscalizar') return 'procedente'
-  return rec === 'procedente' || rec === 'improcedente' ? rec : null
+/** Opção marcada como "recomendado": procedente → só confirmar; fiscalizar (o GPS não mede o relato) → enviar. */
+function escolhaRecomendada(rec: Recomendacao | null): Escolha | null {
+  if (rec === 'fiscalizar') return 'fiscalizar'
+  if (rec === 'procedente') return 'confirmar'
+  return rec === 'improcedente' ? rec : null
 }
 
+/** Compara o resultado com a recomendação do agente (trilha de auditoria e concordância IA × servidor). */
 function decisaoHumana(escolha: ResultadoFinal, recIa: Recomendacao | null): DecisaoHumana {
-  const rec = resultadoRecomendado(recIa)
+  const recEscolha = escolhaRecomendada(recIa)
+  const rec = recEscolha ? RESULTADO[recEscolha] : null
   if (rec) {
     if (escolha === rec) return 'aceitou'
     if (escolha === 'procedente' || escolha === 'improcedente') return 'rejeitou'
@@ -61,11 +79,11 @@ interface Props {
 export function FormDecisao({ protocolo, recomendacao, jaDecidida }: Props) {
   const mutacao = useDecidir(protocolo)
   const [aberto, setAberto] = useState(!jaDecidida)
-  const [escolha, setEscolha] = useState<ResultadoFinal | null>(null)
+  const [escolha, setEscolha] = useState<Escolha | null>(null)
   const [observacao, setObservacao] = useState('')
   const operador = nomeDoServidor(useSessao().sessao)
   const [erroLocal, setErroLocal] = useState<string | null>(null)
-  const [sucesso, setSucesso] = useState<ResultadoFinal | null>(null)
+  const [sucesso, setSucesso] = useState<Escolha | null>(null)
 
   function aoEnviar(e: FormEvent) {
     e.preventDefault()
@@ -74,11 +92,13 @@ export function FormDecisao({ protocolo, recomendacao, jaDecidida }: Props) {
     if (!nome) return setErroLocal('Sessão sem identificação. Saia e entre de novo.')
     setErroLocal(null)
     setSucesso(null)
+    const resultado = RESULTADO[escolha]
     const corpo = {
-      decisao_humana: decisaoHumana(escolha, recomendacao),
-      resultado_final: escolha,
+      decisao_humana: decisaoHumana(resultado, recomendacao),
+      resultado_final: resultado,
       operador: nome,
       observacao: observacao.trim(),
+      enviar_fiscalizacao: escolha === 'fiscalizar',
     }
     mutacao.mutate(corpo, {
       onSuccess: () => {
@@ -100,9 +120,11 @@ export function FormDecisao({ protocolo, recomendacao, jaDecidida }: Props) {
 
       {sucesso && (
         <p role="status" className="mt-3 rounded-md bg-sucesso-fundo px-3 py-2 text-sm font-medium text-sucesso">
-          {sucesso === 'procedente'
+          {sucesso === 'fiscalizar'
             ? 'Decisão registrada. A denúncia entrou na fila de fiscalização em campo.'
-            : 'Decisão registrada. Ela já está no histórico.'}
+            : sucesso === 'confirmar'
+              ? 'Decisão registrada como procedente. Ela pontua contra a linha no ranking, sem ação em campo.'
+              : 'Decisão registrada. Ela já está no histórico.'}
         </p>
       )}
 
@@ -137,7 +159,7 @@ export function FormDecisao({ protocolo, recomendacao, jaDecidida }: Props) {
             <div className="grid gap-2">
               {OPCOES.map((o) => {
                 const ativo = escolha === o.valor
-                const recomendada = resultadoRecomendado(recomendacao) === o.valor
+                const recomendada = escolhaRecomendada(recomendacao) === o.valor
                 return (
                   <button
                     key={o.valor}
@@ -164,7 +186,7 @@ export function FormDecisao({ protocolo, recomendacao, jaDecidida }: Props) {
           </fieldset>
 
           <label className="block text-sm font-medium text-texto">
-            {escolha === 'procedente' ? 'Orientação para a equipe de campo (opcional)' : 'Observação (opcional)'}
+            {escolha === 'fiscalizar' ? 'Orientação para a equipe de campo (opcional)' : 'Observação (opcional)'}
             <textarea
               rows={3}
               maxLength={MAX_OBSERVACAO}
@@ -192,7 +214,7 @@ export function FormDecisao({ protocolo, recomendacao, jaDecidida }: Props) {
             >
               {mutacao.isPending
                 ? 'Registrando…'
-                : escolha === 'procedente'
+                : escolha === 'fiscalizar'
                   ? 'Confirmar e enviar para fiscalização'
                   : 'Confirmar decisão'}
             </button>
