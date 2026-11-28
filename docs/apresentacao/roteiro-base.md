@@ -76,7 +76,7 @@ Duas colunas: **Para o cidadão** e **Para a Prefeitura**. Cada item leva um sel
 | --- | --- |
 | Passou direto | O ônibus passou pelo ponto sem parar? |
 | Demora ou não passou | O intervalo entre os ônibus ficou bem acima do normal da linha? |
-| Desvio | O ônibus andou longe (mais de 500 m) de todos os trajetos da linha? |
+| Desvio | O ônibus andou fora de todos os trajetos da linha (mais de 250 m, em 3 registros seguidos)? |
 | Velocidade | Passou de 70 km/h em mais de um trecho? |
 | Lotação, conservação, conduta | O GPS não vê. Fica sinalizado e conta no ranking |
 

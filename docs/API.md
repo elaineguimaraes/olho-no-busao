@@ -178,7 +178,7 @@ Ignora as denúncias sem coordenadas.
 
 ### `GET /api/exportar/eventos.csv` e `GET /api/exportar/decisoes.csv`
 
-São os arquivos de entrega do desafio, nos formatos de `referencias/modelo-eventos.csv` e `modelo-decisoes.csv`, com `id_evento = protocolo`. Parâmetro opcional `demonstracao` (`false` para exportar só dados reais; omitido = todas). Datas em UTC com `Z`; confianças com 2 casas.
+São os arquivos de entrega do desafio, nos formatos de `referencias/modelo-eventos.csv` e `modelo-decisoes.csv`, com `id_evento = protocolo`. Por padrão exporta **só dados reais** (`demonstracao=false`), para o seed nunca ir para a entrega; `demonstracao=true` exporta só os de demonstração. Datas em UTC com `Z`; confianças com 2 casas.
 
 - **`eventos.csv`**: uma linha por denúncia com pelo menos uma verificação, usando a mais recente. `detectado_em` = `criada_em` da verificação; `tipo`, `servico`, `id_veiculo`, `stop_id` e `descricao` da denúncia; `evidencia`, `confianca` (= `confianca_detector`) e `modelo_detector` da verificação.
 - **`decisoes.csv`**: uma linha por denúncia com decisão vigente (a última) e verificação com `modelo_triagem`, para a concordância bater com a do painel (a trilha completa fica no detalhe). Usa a verificação mais recente até `decidido_em`: `avaliado_em` = `criada_em` dela, `modelo_triagem`, `confianca_triagem`, `recomendacao` e `justificativa`. `texto_sugerido` fica vazio (não há texto sugerido na triagem de denúncias). `decisao_humana`, `operador` e `decidido_em` vêm da decisão; `texto_final` = `resultado_final` seguido de `: observacao` quando houver (ex.: `improcedente: Veículo estava em outra linha.`).

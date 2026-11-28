@@ -73,6 +73,9 @@ def verificar_denuncia(session: Session, denuncia_id: int, *,
         achado = regras.Achado("inconclusiva", 0.1, "GPS da SMTR indisponível no momento da verificação "
                                f"({iso(ref)}): não foi possível conferir.", achado.dados)
 
+    if aviso:  # o verificador também precisa saber que o GPS é histórico (modo de demonstração)
+        achado = regras.Achado(achado.resultado, achado.confianca, aviso + achado.evidencia, achado.dados, achado.modelo)
+
     dados_den = {"tipo": tipo, "servico": den.servico, "id_veiculo": den.id_veiculo,
                  "stop_name": den.stop_name, "ocorrido_em": iso_z(den.ocorrido_em), "descricao": den.descricao}
     tri = (triar or verificador.triar)(dados_den, achado)
@@ -80,7 +83,7 @@ def verificar_denuncia(session: Session, denuncia_id: int, *,
     v = Verificacao(
         denuncia_id=den.id,
         resultado_gps=ResultadoGPS(achado.resultado),
-        evidencia=(aviso + achado.evidencia)[:2000],
+        evidencia=achado.evidencia[:2000],
         modelo_detector=achado.modelo,
         confianca_detector=round(float(achado.confianca), 2),
         modelo_triagem=tri.modelo,

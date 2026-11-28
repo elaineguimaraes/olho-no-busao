@@ -344,10 +344,11 @@ def test_exportar_eventos(client, base):
     assert linhas[0] == ["id_evento", "detectado_em", "tipo", "servico", "id_veiculo", "stop_id",
                          "descricao", "evidencia", "confianca", "modelo_detector"]
     ids = [l[0] for l in linhas[1:]]
-    assert sorted(ids) == ["FO-AAAAAA", "FO-BBBBBB", "FO-CCCCCC"]  # D sem verificação
+    assert sorted(ids) == ["FO-AAAAAA", "FO-BBBBBB"]  # só reais por padrão; D sem verificação
     for l in linhas[1:]:
         assert ISO_Z.match(l[1]) and 0 <= float(l[8]) <= 1 and l[9] == "regras-gps-v1"
-    assert len(ler_csv(client.get("/api/exportar/eventos.csv", params={"demonstracao": "false"}).text)) == 3
+    demo = ler_csv(client.get("/api/exportar/eventos.csv", params={"demonstracao": "true"}).text)
+    assert [l[0] for l in demo[1:]] == ["FO-CCCCCC"]
 
 
 def test_exportar_decisoes(client, base):

@@ -34,10 +34,10 @@ Atualizado: 28/11/2026, por volta de 13h30.
 
 | Número | Valor | Fonte / comando |
 | --- | --- | --- |
-| Eventos detectados em `eventos.csv` | [A PREENCHER] | `eventos.csv` (detector proativo, em andamento) |
-| Eventos por tipo (comboio, buraco de intervalo, atraso, desvio, viagem que não saiu) | [A PREENCHER] | idem |
+| Eventos candidatos em `eventos.csv` (detector proativo, sábado 21/11) | 539 | `python scripts/gerar_eventos.py` |
+| Eventos por tipo | 231 comboios, 182 buracos de intervalo, 126 desvios (atraso e viagem que não saiu: não implementados) | idem |
 | Tempo até o alerta (meta 2 min) | [A PREENCHER] | só com o GPS ao vivo funcionando |
-| Limiares das regras `regras-gps-v1` | desvio: andando a mais de 500 m de todos os traçados da linha; velocidade: acima de 70 km/h em 2 trechos; demora: intervalo real contra o programado (`frequencies.txt`) | `app/motor/regras.py` |
+| Limiares das regras `regras-gps-v1` | desvio: a mais de 250 m de todos os traçados da linha em 3 registros seguidos, depois de andar pelo menos 500 m; velocidade: acima de 70 km/h em 2 trechos; demora: intervalo real contra o programado (`frequencies.txt`) | `app/motor/regras.py` |
 
 ## Nível 3: triagem
 
@@ -51,7 +51,7 @@ Atualizado: 28/11/2026, por volta de 13h30.
 
 | Número | Valor | Fonte / comando |
 | --- | --- | --- |
-| Testes automatizados | 102 (no fim da manhã) [A PREENCHER: número final] | `python -m pytest -q` |
+| Testes automatizados | 160 às 14h [A PREENCHER: número final] | `python -m pytest -q` |
 | Calibração na subida do container | cerca de 2 s | comentário do `Dockerfile` |
 | Linhas e pontos do GTFS | [A PREENCHER se for citar] | `referencias/gtfs_schedule.zip` |
 

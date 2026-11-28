@@ -139,10 +139,10 @@ def _arquivo_csv(conteudo: str, nome: str) -> Response:
 
 
 @router.get("/exportar/eventos.csv", response_class=Response)
-def exportar_eventos(demonstracao: Optional[bool] = None, session: Session = Depends(get_session)):
+def exportar_eventos(demonstracao: bool = False, session: Session = Depends(get_session)):
     return _arquivo_csv(exportar.eventos_csv(session, demonstracao), "eventos.csv")
 
 
 @router.get("/exportar/decisoes.csv", response_class=Response)
-def exportar_decisoes(demonstracao: Optional[bool] = None, session: Session = Depends(get_session)):
+def exportar_decisoes(demonstracao: bool = False, session: Session = Depends(get_session)):
     return _arquivo_csv(exportar.decisoes_csv(session, demonstracao), "decisoes.csv")

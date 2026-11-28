@@ -86,8 +86,8 @@ O agente de atendimento **pede confirmação ao cidadão** antes de registrar. O
 | Nível | Como atendemos | Entrega |
 | --- | --- | --- |
 | 1. Previsão | O mesmo motor que responde no WhatsApp gera os CSVs oficiais | `previsoes-caso-principal.csv` (42.480 pedidos, 100% respondidos) e `previsoes-caso-adicional.csv` (226 pedidos) |
-| 2. Eventos | As mesmas regras rodam sob demanda (verificar uma denúncia) e em modo proativo (varrer a rede): passou direto, buraco de intervalo, desvio, velocidade | `eventos.csv` [PREENCHER: em andamento] |
-| 3. Triagem | Verificador por modelo de linguagem, diferente do detector por regras; o servidor decide no portal | `decisoes.csv` (exportado pelo portal) [PREENCHER: em andamento] |
+| 2. Eventos | As mesmas regras rodam sob demanda (verificar uma denúncia) e em modo proativo (varrer a rede): passou direto, buraco de intervalo, desvio, velocidade | `eventos.csv`: 539 eventos candidatos (231 comboios, 182 buracos de intervalo, 126 desvios) + denúncias verificadas |
+| 3. Triagem | Verificador por modelo de linguagem, diferente do detector por regras; o servidor decide no portal | `decisoes.csv`: decisões reais do dia, montadas com `python scripts/montar_entrega.py` (o seed nunca entra) |
 | Bônus GTFS-rt | Fora do escopo | |
 
 ## Resultado da previsão (Nível 1)
@@ -144,7 +144,7 @@ O ID do veículo não é usado como feature entre dias (os códigos `SA-`/`SB-` 
 | Papel | Modelo | O que faz |
 | --- | --- | --- |
 | Atendimento | `claude-sonnet-5-5` (`MODELO_ATENDIMENTO`) | Conversa, classifica o tipo, extrai linha/veículo/hora/local, chama as ferramentas e confirma antes de registrar |
-| Detector | `regras-gps-v1` (regras determinísticas, [`app/motor/regras.py`](app/motor/regras.py)) | Passou direto; demora/não passou contra o intervalo programado do GTFS (`frequencies.txt`); desvio (andando a mais de 500 m de todos os traçados da linha); velocidade acima de 70 km/h em 2 trechos; identificação do veículo |
+| Detector | `regras-gps-v1` (regras determinísticas, [`app/motor/regras.py`](app/motor/regras.py)) | Passou direto; demora/não passou contra o intervalo programado do GTFS (`frequencies.txt`); desvio (a mais de 250 m de todos os traçados da linha em 3 registros seguidos, depois de andar pelo menos 500 m); velocidade acima de 70 km/h em 2 trechos; identificação do veículo |
 | Verificador (triagem) | `claude-haiku-5-5` (`MODELO_VERIFICADOR`) | Lê só a evidência calculada (nunca o GPS bruto), dá confiança, recomendação e justificativa |
 
 O detector e o verificador são **de natureza diferente** (regras sobre o GPS × modelo de linguagem), como pede o desafio: um não confere o próprio trabalho. O modelo é gravado em cada verificação e nas colunas `modelo_detector` e `modelo_triagem`.

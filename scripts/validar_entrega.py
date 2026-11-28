@@ -121,6 +121,8 @@ def valida_decisoes(caminho, eventos):
                 erros.append(f"decisoes.csv:{i}: {campo} vazio (é preciso haver uma pessoa decidindo)")
         if l["decisao_humana"] and l["decisao_humana"] not in ("aceitou", "rejeitou", "ajustou"):
             avisos.append(f"decisoes.csv:{i}: decisao_humana '{l['decisao_humana']}' fora de aceitou/rejeitou/ajustou")
+        if l["modelo_triagem"].strip().lower() == "demonstracao" or "[demonstração]" in l["justificativa"]:
+            erros.append(f"decisoes.csv:{i}: decisão de demonstração (seed); só decisões reais vão para a entrega")
         ev = eventos.get(l["id_evento"])
         if eventos and not ev:
             erros.append(f"decisoes.csv:{i}: id_evento {l['id_evento']} não existe em eventos.csv")

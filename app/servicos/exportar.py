@@ -1,4 +1,4 @@
-"""Exportação de eventos.csv e decisoes.csv nos formatos de referencias/modelo-*.csv, com id_evento = protocolo.
+"""Exportação de eventos.csv (por padrão só dados reais: o seed nunca vai para a entrega) e decisoes.csv nos formatos de referencias/modelo-*.csv, com id_evento = protocolo.
 
 - eventos.csv: uma linha por denúncia já verificada, com a verificação mais recente.
 - decisoes.csv: uma linha por denúncia com decisão vigente (a última) e triagem do agente verificador.
@@ -52,7 +52,7 @@ def _agrupar(session: Session, modelo, ordem) -> dict[int, list]:
     return grupos
 
 
-def eventos_csv(session: Session, demonstracao: Optional[bool] = None) -> str:
+def eventos_csv(session: Session, demonstracao: Optional[bool] = False) -> str:
     verifs = _agrupar(session, Verificacao, (Verificacao.criada_em, Verificacao.id))
     linhas = []
     for d in _denuncias(session, demonstracao):
@@ -66,7 +66,7 @@ def eventos_csv(session: Session, demonstracao: Optional[bool] = None) -> str:
     return _csv(COLUNAS_EVENTOS, [l for _, l in linhas])
 
 
-def decisoes_csv(session: Session, demonstracao: Optional[bool] = None) -> str:
+def decisoes_csv(session: Session, demonstracao: Optional[bool] = False) -> str:
     verifs = _agrupar(session, Verificacao, (Verificacao.criada_em, Verificacao.id))
     decs = _agrupar(session, Decisao, (Decisao.decidido_em, Decisao.id))
     linhas = []
