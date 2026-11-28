@@ -84,7 +84,7 @@ def _validar_periodo(desde: Optional[datetime], ate: Optional[datetime]) -> None
 
 # ---------- denúncias ----------
 
-@router.get("/denuncias", response_model=PaginaDenuncias)
+@router.get("/denuncias", response_model=PaginaDenuncias, dependencies=[Depends(exigir_token)])
 def listar_denuncias(
     f: Filtros = Depends(filtros),
     ordem: Ordem = "-criada_em",
@@ -102,7 +102,7 @@ def criar_denuncia(dados: DenunciaEntrada, session: Session = Depends(get_sessio
     return DenunciaCriada(protocolo=den.protocolo, status=den.status)
 
 
-@router.get("/denuncias/{protocolo}", response_model=DenunciaDetalhe)
+@router.get("/denuncias/{protocolo}", response_model=DenunciaDetalhe, dependencies=[Depends(exigir_token)])
 def detalhe_denuncia(protocolo: str, session: Session = Depends(get_session)):
     det = srv.detalhe(session, protocolo)
     if det is None:
@@ -127,21 +127,22 @@ def decidir_denuncia(protocolo: str, entrada: DecisaoEntrada, session: Session =
 @router.get("/protocolo/{protocolo}", response_model=ProtocoloPublico)
 def andamento_protocolo(protocolo: str, session: Session = Depends(get_session)):
     den = srv.buscar(session, protocolo)
-    if den is None or den.origem == Origem.gps:  # alerta do GPS não é denúncia de cidadão
+    # Público (sem token): só a situação da denúncia de cidadão. Alerta do GPS e demonstração ficam de fora.
+    if den is None or den.origem == Origem.gps or den.demonstracao:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Protocolo não encontrado")
     return den
 
 
 # ---------- painel ----------
 
-@router.get("/painel/resumo", response_model=PainelResumo)
+@router.get("/painel/resumo", response_model=PainelResumo, dependencies=[Depends(exigir_token)])
 def painel_resumo(desde: Optional[datetime] = None, ate: Optional[datetime] = None,
                   demonstracao: Optional[bool] = None, session: Session = Depends(get_session)):
     _validar_periodo(desde, ate)
     return painel.resumo(session, desde, ate, demonstracao)
 
 
-@router.get("/painel/ranking/linhas", response_model=list[RankingLinha])
+@router.get("/painel/ranking/linhas", response_model=list[RankingLinha], dependencies=[Depends(exigir_token)])
 def painel_ranking_linhas(limite: int = Query(default=10, ge=1, le=100), desde: Optional[datetime] = None,
                           ate: Optional[datetime] = None, demonstracao: Optional[bool] = None,
                           session: Session = Depends(get_session)):
@@ -149,7 +150,7 @@ def painel_ranking_linhas(limite: int = Query(default=10, ge=1, le=100), desde: 
     return painel.ranking_linhas(session, limite, desde, ate, demonstracao)
 
 
-@router.get("/painel/ranking/veiculos", response_model=list[RankingVeiculo])
+@router.get("/painel/ranking/veiculos", response_model=list[RankingVeiculo], dependencies=[Depends(exigir_token)])
 def painel_ranking_veiculos(limite: int = Query(default=10, ge=1, le=100), desde: Optional[datetime] = None,
                             ate: Optional[datetime] = None, demonstracao: Optional[bool] = None,
                             session: Session = Depends(get_session)):
@@ -157,7 +158,7 @@ def painel_ranking_veiculos(limite: int = Query(default=10, ge=1, le=100), desde
     return painel.ranking_veiculos(session, limite, desde, ate, demonstracao)
 
 
-@router.get("/painel/mapa", response_model=list[PontoMapa])
+@router.get("/painel/mapa", response_model=list[PontoMapa], dependencies=[Depends(exigir_token)])
 def painel_mapa(f: Filtros = Depends(filtros), session: Session = Depends(get_session)):
     _validar_periodo(f.desde, f.ate)
     return srv.mapa(session, f)
@@ -170,11 +171,11 @@ def _arquivo_csv(conteudo: str, nome: str) -> Response:
                     headers={"Content-Disposition": f'attachment; filename="{nome}"'})
 
 
-@router.get("/exportar/eventos.csv", response_class=Response)
+@router.get("/exportar/eventos.csv", response_class=Response, dependencies=[Depends(exigir_token)])
 def exportar_eventos(demonstracao: bool = False, session: Session = Depends(get_session)):
     return _arquivo_csv(exportar.eventos_csv(session, demonstracao), "eventos.csv")
 
 
-@router.get("/exportar/decisoes.csv", response_class=Response)
+@router.get("/exportar/decisoes.csv", response_class=Response, dependencies=[Depends(exigir_token)])
 def exportar_decisoes(demonstracao: bool = False, session: Session = Depends(get_session)):
     return _arquivo_csv(exportar.decisoes_csv(session, demonstracao), "decisoes.csv")

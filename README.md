@@ -145,7 +145,7 @@ Cidadão ── WhatsApp (Meta Cloud API) ──► /webhook/meta ──┐
 | 3. Triagem | Agente verificador `claude-haiku-5-5` (`MODELO_VERIFICADOR`), outro modelo | Lê só a evidência calculada (nunca o GPS bruto) e dá confiança, recomendação e justificativa. **Só recomenda** | `app/agente/verificador.py`, `app/servicos/verificacao.py` |
 | 4. Decisão | **Servidor da Prefeitura**, no portal | Aceita, rejeita ou ajusta. Nenhuma denúncia ou alerta vira procedente ou improcedente sem essa decisão | `portal/src/pages/DetalheDenuncia.tsx`, `app/api/portal.py` (exige token) |
 
-- O detector e o verificador são **de natureza diferente** (regras sobre o GPS × modelo de linguagem), como pede o desafio: um não confere o próprio trabalho. O modelo é gravado em cada verificação e nas colunas `modelo_detector` e `modelo_triagem`. Sem chave da Anthropic, a triagem cai numa regra simples e fica gravada como `regra-fallback`, nunca disfarçada de IA.
+- O detector e o verificador são **de natureza diferente** (regras sobre o GPS × modelo de linguagem), como pede o desafio: um não confere o próprio trabalho. O modelo é gravado em cada verificação e nas colunas `modelo_detector` e `modelo_triagem`. Não há fallback: toda recomendação gravada vem do modelo. Se a IA falhar (3 tentativas), a triagem fica pendente, e o servidor vê só a evidência do GPS até ela ser refeita (`scripts/importar_alertas.py` refaz as pendentes).
 - Todo evento é **candidato**, com evidência e confiança, nunca apresentado como fato. Na dúvida, o resultado é "inconclusivo", nunca "improcedente".
 - Cada passo fica rastreável: denúncia, verificação (modelo, evidência, confiança) e decisão (nome do servidor e horário).
 

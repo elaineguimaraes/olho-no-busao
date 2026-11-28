@@ -47,6 +47,8 @@ def client(engine):
     app.dependency_overrides[db.get_session] = _sessao
     app.dependency_overrides[get_settings] = lambda: Settings(portal_admin_token=TOKEN_TESTE)
     try:
-        yield TestClient(app)  # sem "with": não roda o lifespan (init_db no banco padrão)
+        # sem "with": não roda o lifespan (init_db no banco padrão). Leituras do portal exigem token:
+        # o cliente de teste já manda o do servidor; testes sem token tiram o cabeçalho.
+        yield TestClient(app, headers={"Authorization": f"Bearer {TOKEN_TESTE}"})
     finally:
         app.dependency_overrides.clear()

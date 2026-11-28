@@ -141,10 +141,8 @@ class PaginaDenuncias(BaseModel):
 
 
 class ProtocoloPublico(_Saida):
+    """Rota pública: só a situação. Nenhum outro dado da denúncia sai sem token."""
     protocolo: str
-    tipo: TipoDenuncia
-    servico: str
-    criada_em: DataUTC
     status: StatusDenuncia
 
 

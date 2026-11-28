@@ -69,6 +69,7 @@ No Linux e no macOS, troque `.venv/Scripts/python` por `.venv/bin/python`.
 | `dev` | Implementar ou corrigir backend, portal e modelo de dados, com testes |
 | `revisor` | Antes de cada marco: confere regras, plano, código e entregas |
 | `apresentador` | Atualiza o roteiro, os slides (em md, para a designer) e os números com fonte |
+| `seguranca` | Antes do deploy e do envio, e quando mudar o agente, as ferramentas, a API ou o banco: vazamento de denúncia, injeção de prompt e de SQL, token do portal, anonimato |
 
 ## O que veio pronto (manter atualizado para o README final)
 

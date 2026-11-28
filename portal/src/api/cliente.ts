@@ -88,13 +88,22 @@ interface OpcoesRequisicao extends RequestInit {
   params?: object
 }
 
+/** Disparado quando uma leitura volta 401: o Layout abre o pedido de token (PortaoToken). */
+export const EVENTO_TOKEN_RECUSADO = 'olho:token-recusado'
+
+/** Cabeçalho do token do servidor: todas as rotas do portal exigem (docs/API.md, Autenticação). */
+function cabecalhoToken(): Record<string, string> {
+  const token = lerToken()
+  return token ? { Authorization: `Bearer ${token}` } : {}
+}
+
 async function requisitar<T>(caminho: string, opcoes: OpcoesRequisicao = {}): Promise<T> {
   const { params, headers, ...resto } = opcoes
   let resp: Response
   try {
     resp = await fetch(urlApi(caminho, params), {
       ...resto,
-      headers: { Accept: 'application/json', ...headers },
+      headers: { Accept: 'application/json', ...cabecalhoToken(), ...headers },
     })
   } catch (e) {
     // cancelamento pelo TanStack Query não é erro de rede
@@ -110,6 +119,8 @@ async function requisitar<T>(caminho: string, opcoes: OpcoesRequisicao = {}): Pr
     } catch {
       // corpo não é JSON (ex.: proxy do Vite sem backend devolve texto)
     }
+    const leitura = !resto.method || resto.method === 'GET'
+    if (resp.status === 401 && leitura) window.dispatchEvent(new Event(EVENTO_TOKEN_RECUSADO))
     throw new ErroApi(resp.status, detail)
   }
   return (await resp.json()) as T
@@ -164,6 +175,21 @@ export function mapa(filtros: FiltrosMapa = {}, signal?: AbortSignal): Promise<P
  */
 export function urlExportacao(arquivo: 'eventos' | 'decisoes'): string {
   return urlApi(`/api/exportar/${arquivo}.csv`)
+}
+
+/** Baixa o CSV com o token (um link simples não manda o cabeçalho Authorization). */
+export async function baixarExportacao(arquivo: 'eventos' | 'decisoes'): Promise<void> {
+  const resp = await fetch(urlExportacao(arquivo), { headers: cabecalhoToken() })
+  if (!resp.ok) {
+    if (resp.status === 401) window.dispatchEvent(new Event(EVENTO_TOKEN_RECUSADO))
+    throw new ErroApi(resp.status, null)
+  }
+  const url = URL.createObjectURL(await resp.blob())
+  const a = document.createElement('a')
+  a.href = url
+  a.download = `${arquivo}.csv`
+  a.click()
+  URL.revokeObjectURL(url)
 }
 
 /** POST /api/chat (público, sem token). 400/422 entrada inválida; 503 atendente indisponível. */

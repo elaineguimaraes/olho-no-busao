@@ -201,9 +201,18 @@ def test_registrar_denuncia_sem_gtfs_ainda_grava(session, monkeypatch, agendadas
 def test_consultar_protocolo_sem_dado_pessoal(session, gtfs_sintetico, agendadas):
     prot = ferramentas.registrar_denuncia(tipo="demora", servico="999", descricao="relato")["protocolo"]
     r = ferramentas.consultar_protocolo(prot.lower())
-    assert r["protocolo"] == prot and r["status"] == "recebida" and r["criada_em"].endswith("Z")
-    assert set(r) == {"protocolo", "tipo", "servico", "criada_em", "status", "resultado_gps", "decisao"}
+    assert r == {"protocolo": prot, "status": "recebida"}   # só a situação, nenhum outro dado da denúncia
     assert "erro" in ferramentas.consultar_protocolo("FO-NAOTEM")
+
+
+def test_consultar_protocolo_recusa_formato_e_injecao(session):
+    for entrada in ("FO-ABC' OR '1'='1", "%", "FO-%", "*", "1; DROP TABLE denuncia", "ev-0001", "", None):
+        assert "erro" in ferramentas.consultar_protocolo(entrada)
+
+
+def test_prompt_tem_regras_de_seguranca():
+    p = atendimento.SISTEMA
+    assert "Nunca informe dados de denúncias" in p and "SQL" in p and "190" in p
 
 
 def test_executar_nunca_levanta(monkeypatch):
@@ -296,16 +305,16 @@ def _msg(tipo=TIPO_TEXTO, texto_=None, lat=None, lon_=None, mid="wamid.1"):
                             botao_id=None, recebida_em=datetime.now(timezone.utc))
 
 
-def test_dispatcher_sem_chave_cai_no_menu_v0(configuracao, envios):
+def test_dispatcher_sem_chave_so_avisa_sem_fallback(configuracao, envios):
     configuracao(chave="")
     asyncio.run(dispatcher.tratar_mensagem(_msg(texto_="oi")))
-    assert [e[0] for e in envios] == ["texto", "botoes"] and dispatcher.AVISO_ANONIMATO in envios[0][2]
+    assert envios == [("texto", WA_ID, dispatcher.MSG_INDISPONIVEL)]
 
 
-def test_dispatcher_erro_na_api_cai_no_menu_v0(monkeypatch, envios):
+def test_dispatcher_erro_na_api_so_avisa_sem_fallback(monkeypatch, envios):
     monkeypatch.setattr(atendimento, "criar_cliente", lambda: ClienteFalso([RuntimeError("503")]))
     asyncio.run(dispatcher.tratar_mensagem(_msg(texto_="oi")))
-    assert [e[0] for e in envios] == ["texto", "botoes"]
+    assert envios == [("texto", WA_ID, dispatcher.MSG_INDISPONIVEL)]
 
 
 def test_dispatcher_com_agente_nao_passa_wa_id(monkeypatch, envios, caplog):

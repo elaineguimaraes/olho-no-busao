@@ -119,7 +119,7 @@ def test_importar_cria_denuncia_e_verificacao_idempotente(session, arquivo, aler
     assert len(session.exec(select(Verificacao)).all()) == 6
 
 
-def test_importar_sem_chave_usa_fallback(session, arquivo, monkeypatch):
+def test_importar_sem_chave_deixa_triagem_pendente(session, arquivo, monkeypatch):
     from app.config import Settings
     from app.agente import verificador
 
@@ -127,7 +127,7 @@ def test_importar_sem_chave_usa_fallback(session, arquivo, monkeypatch):
     validos, _ = imp.ler_alertas(arquivo)
     assert imp.importar(session, imp.escolher(validos, 1)) == (1, 0)
     v = session.exec(select(Verificacao)).one()
-    assert v.modelo_triagem == "regra-fallback" and v.recomendacao == "procedente"
+    assert v.modelo_triagem is None and v.recomendacao is None   # sem fallback por regra
 
 
 # ---------- API ----------

@@ -12,6 +12,7 @@ from __future__ import annotations
 import datetime as dt
 import logging
 import math
+import re
 from typing import Any
 
 from pydantic import ValidationError
@@ -196,18 +197,23 @@ def registrar_denuncia(tipo: str, servico: str, descricao: str = "", stop_id: st
     return {"protocolo": protocolo, "status": status}
 
 
+_PROTOCOLO_CIDADAO = re.compile(r"^FO-[A-Z0-9]{6}$")
+
+
 def consultar_protocolo(protocolo: str) -> dict:
+    """Só a situação da denúncia do próprio cidadão (protocolo exato FO-XXXXXX).
+
+    Segurança: nunca devolve relato, linha, carro, local, evidência do GPS ou decisão do servidor. Quem
+    tem o protocolo é quem registrou; mesmo assim, só a situação sai daqui (protocolo vazado não expõe nada).
+    """
+    p = str(protocolo or "").strip().upper()
+    if not _PROTOCOLO_CIDADAO.match(p):
+        return {"erro": "Protocolo inválido. O formato é FO-XXXXXX."}
     with Session(db.engine) as session:
-        det = denuncias.detalhe(session, str(protocolo))
-    if det is None or det.origem.value == "gps":  # alerta do GPS não é denúncia de cidadão
-        return {"erro": "Protocolo não encontrado."}
-    ultima_decisao = det.decisoes[-1] if det.decisoes else None
-    return {
-        "protocolo": det.protocolo, "tipo": det.tipo.value, "servico": det.servico,
-        "criada_em": iso_z(det.criada_em), "status": det.status.value,
-        "resultado_gps": det.resultado_gps.value if det.resultado_gps else None,
-        "decisao": ultima_decisao.resultado_final.value if ultima_decisao else None,
-    }
+        den = denuncias.buscar(session, p)
+        if den is None or den.demonstracao or getattr(den.origem, "value", den.origem) != "cidadao":
+            return {"erro": "Protocolo não encontrado."}
+        return {"protocolo": den.protocolo, "status": getattr(den.status, "value", den.status)}
 
 
 # ---------- definição para a API da Anthropic ----------
@@ -239,7 +245,8 @@ DEFINICOES: list[dict] = [
          "ocorrido_em": {"type": "string", "description": "ISO 8601 com fuso, ex.: 2026-11-28T13:50:00-03:00"},
          "lat": _NUM, "lon": _NUM}, "required": ["tipo", "servico", "descricao"]}},
     {"name": "consultar_protocolo",
-     "description": "Situação de uma denúncia pelo protocolo (FO-XXXXXX).",
+     "description": "Só a situação (status) da denúncia do próprio cidadão, pelo protocolo exato FO-XXXXXX. "
+                    "Não devolve nenhum outro dado da denúncia.",
      "input_schema": {"type": "object", "properties": {"protocolo": _TXT}, "required": ["protocolo"]}},
 ]
 

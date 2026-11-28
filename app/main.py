@@ -17,8 +17,19 @@ from app.db import init_db
 from app.whatsapp.webhook import router as whatsapp_router
 
 
+TOKENS_FRACOS = {"", "troque-me", "changeme", "admin", "token"}
+
+
+def conferir_token_de_producao(cfg) -> None:
+    """Em produção, não sobe com o token do portal padrão, vazio ou curto (ele protege todos os dados)."""
+    t = (cfg.portal_admin_token or "").strip()
+    if cfg.app_env == "prod" and (t.lower() in TOKENS_FRACOS or len(t) < 24):
+        raise RuntimeError("PORTAL_ADMIN_TOKEN fraco em produção: use pelo menos 24 caracteres aleatórios.")
+
+
 @asynccontextmanager
 async def lifespan(_: FastAPI):
+    conferir_token_de_producao(settings)
     init_db()
     if settings.app_env == "prod":
         from app.motor import aovivo
