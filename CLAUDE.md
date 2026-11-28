@@ -74,7 +74,7 @@ No Linux e no macOS, troque `.venv/Scripts/python` por `.venv/bin/python`.
 ## O que veio pronto (manter atualizado para o README final)
 
 - Dataset, GTFS e scripts da organização (`data/builders-day-rio/`), da SMTR e Prefeitura do Rio.
-- Bibliotecas: FastAPI, Uvicorn, SQLModel, httpx, pydantic-settings, Anthropic SDK, NumPy, psycopg; React, Vite, TypeScript, Tailwind, Recharts, TanStack Query, React Router.
-- Serviços: Meta WhatsApp Cloud API, API da Anthropic, API pública de GPS da SMTR.
+- Bibliotecas: FastAPI, Uvicorn, SQLModel, httpx, pydantic-settings, Anthropic SDK, NumPy, psycopg; React, Vite, TypeScript, Tailwind, Recharts, TanStack Query, React Router, supabase-js.
+- Serviços: Meta WhatsApp Cloud API, API da Anthropic, API pública de GPS da SMTR, Supabase (Postgres e Auth).
 - A lista completa está no `README.md` (seção "O que veio pronto"): mantenha os dois iguais.
 - Todo o resto foi escrito no dia, a partir das 10h de 28/11/2026, com a ajuda do Claude Code.
