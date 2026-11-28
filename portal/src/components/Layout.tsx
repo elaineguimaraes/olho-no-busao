@@ -3,7 +3,6 @@ import { useEffect, useState, type ReactNode } from 'react'
 import { Navigate, NavLink, Outlet, useLocation } from 'react-router-dom'
 import { EVENTO_TOKEN_RECUSADO } from '../api/cliente'
 import { formatarRelogioRio } from '../lib/datas'
-import { useDemonstracao } from '../lib/demonstracao'
 import { useSessao } from '../lib/sessao'
 import { nomeDoServidor, supabase } from '../lib/supabase'
 import { Carregando } from './Estados'
@@ -17,21 +16,6 @@ function Relogio() {
     <span className="font-mono text-sm tabular-nums text-marca-clara" title="Horário do Rio de Janeiro">
       {formatarRelogioRio(agora)} <span className="text-marca-clara/75">Rio</span>
     </span>
-  )
-}
-
-function ToggleDemonstracao() {
-  const { incluirDemonstracao, setIncluirDemonstracao } = useDemonstracao()
-  return (
-    <label className="flex cursor-pointer items-center gap-2 text-sm text-texto-invertido">
-      <input
-        type="checkbox"
-        checked={incluirDemonstracao}
-        onChange={(e) => setIncluirDemonstracao(e.target.checked)}
-        className="size-4 accent-demonstracao"
-      />
-      Incluir dados de demonstração
-    </label>
   )
 }
 
@@ -134,7 +118,6 @@ export function LayoutServidor() {
           </NavLink>
         </nav>
         <div className="ml-auto flex flex-wrap items-center gap-x-5 gap-y-1">
-          <ToggleDemonstracao />
           <Relogio />
           <span className="text-sm text-marca-clara" title="Servidor logado">
             {nomeDoServidor(sessao)}
