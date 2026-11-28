@@ -44,28 +44,31 @@ const OPCOES: { valor: Escolha; titulo: string; explicacao: string; cor: string 
   },
   {
     valor: 'arquivada',
-    titulo: 'Arquivar',
-    explicacao: 'Sem dados para agir (duplicada, incompleta).',
+    titulo: 'Inconclusiva · arquivar',
+    explicacao: 'Não dá para confirmar nem descartar (ou duplicada, incompleta). Não pontua e não gera ação.',
     cor: 'border-neutro bg-neutro-fundo text-neutro',
   },
 ]
 
-/** Opção marcada como "recomendado": procedente → só confirmar; fiscalizar (o GPS não mede o relato) → enviar. */
+/** Opção marcada como "recomendado": procedente → só confirmar; fiscalizar (o GPS não mede o relato) → enviar;
+ *  inconclusiva → arquivar como inconclusiva. */
 function escolhaRecomendada(rec: Recomendacao | null): Escolha | null {
   if (rec === 'fiscalizar') return 'fiscalizar'
   if (rec === 'procedente') return 'confirmar'
+  if (rec === 'inconclusiva') return 'arquivada'
   return rec === 'improcedente' ? rec : null
 }
 
-/** Compara o resultado com a recomendação do agente (trilha de auditoria e concordância IA × servidor). */
+/** Compara o resultado com a recomendação do agente (trilha de auditoria e concordância IA × servidor).
+ *  aceitou = mesmo resultado; rejeitou = lado oposto (procedente ↔ improcedente); ajustou = o resto, inclusive
+ *  quando a IA ficou inconclusiva e o servidor decidiu (a ação sai, e a métrica mostra que a IA não resolveu). */
 function decisaoHumana(escolha: ResultadoFinal, recIa: Recomendacao | null): DecisaoHumana {
   const recEscolha = escolhaRecomendada(recIa)
   const rec = recEscolha ? RESULTADO[recEscolha] : null
-  if (rec) {
-    if (escolha === rec) return 'aceitou'
-    if (escolha === 'procedente' || escolha === 'improcedente') return 'rejeitou'
-  }
-  return 'ajustou'
+  if (!rec) return 'ajustou'
+  if (escolha === rec) return 'aceitou'
+  const opostos = (escolha === 'procedente' && rec === 'improcedente') || (escolha === 'improcedente' && rec === 'procedente')
+  return opostos ? 'rejeitou' : 'ajustou'
 }
 
 interface Props {
