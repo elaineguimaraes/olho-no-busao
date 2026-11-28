@@ -1,6 +1,7 @@
 """Endpoints REST do portal da Prefeitura. Contrato em docs/API.md.
 
-Rotas finas: validam a entrada e chamam app/servicos/. Leituras abertas; decisão exige o token do portal.
+Rotas finas: validam a entrada e chamam app/servicos/. Todas exigem o token do portal, menos as públicas
+do cidadão: POST /denuncias e GET /protocolo/{p} (só a situação).
 """
 import secrets
 from datetime import datetime

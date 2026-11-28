@@ -86,19 +86,19 @@ Mande "oi" para **[PREENCHER: número]**. A primeira resposta avisa: "Sua denún
 
 ### Portal do servidor
 
-Abra **[PREENCHER: https://...]**.
+Abra **[PREENCHER: https://...]**. O portal é da Prefeitura: **ao abrir, ele pede o token do servidor e o seu nome** (token [PREENCHER: enviado aos jurados por canal privado]). O chat do cidadão (`/chat`) e o WhatsApp não pedem login. Nenhum dado de denúncia sai da API sem o token.
 
 1. **Painel** (página inicial): denúncias por tipo, horário e situação, e ranking de linhas e ônibus. O filtro **"Incluir dados de demonstração"** vem ligado; desligue para ver só dados reais.
 2. **Denúncias** (lista): procure o protocolo que você gerou. Use o filtro de **origem** para ver também os **alertas do GPS** (protocolo `ev-NNNN`, selo "Alerta do GPS").
-3. **Detalhe:** veja o resultado do GPS, a evidência, a confiança, a recomendação da IA e a justificativa. Clique em **Aceitar**, **Rejeitar** ou **Ajustar**. Na primeira decisão o portal pede o **token do servidor** e o seu nome: token [PREENCHER: enviado aos jurados por canal privado]. A decisão fica registrada com o nome e o horário.
+3. **Detalhe:** veja o resultado do GPS, a evidência, a confiança, a recomendação da IA e a justificativa. Clique em **Aceitar**, **Rejeitar** ou **Ajustar**. A decisão fica registrada com o nome informado ao entrar e o horário.
 4. Denúncias com o selo **Demonstração** vêm do `app/seed.py` (exemplos para o portal não ficar vazio). Não são reais e nunca entram nos CSVs.
 
 ### Exportação
 
-No navegador, abra:
+No **Painel**, use os botões **Baixar eventos.csv** e **Baixar decisões.csv** (a API exige o token, então abrir `/api/exportar/*.csv` direto no navegador dá 401):
 
-- `[PREENCHER: https://...]/api/exportar/eventos.csv`: denúncias verificadas e alertas triados, no formato de `referencias/modelo-eventos.csv`.
-- `[PREENCHER: https://...]/api/exportar/decisoes.csv`: decisões humanas registradas, no formato de `referencias/modelo-decisoes.csv`.
+- `eventos.csv`: denúncias verificadas e alertas triados, no formato de `referencias/modelo-eventos.csv`.
+- `decisoes.csv`: decisões humanas registradas, no formato de `referencias/modelo-decisoes.csv`.
 
 Os dois saem **só com dados reais** (o padrão é `demonstracao=false`).
 
@@ -174,6 +174,8 @@ python scripts/gerar_eventos.py                 # eventos.csv com os 539 candida
 python scripts/importar_alertas.py --top 20     # com DATABASE_URL do banco de produção
 #   ... o servidor decide no portal (alertas e denúncias reais) ...
 python scripts/montar_entrega.py                # eventos.csv = proativos + denúncias e alertas do banco; decisoes.csv
+# sem acesso ao banco: baixe os dois CSVs pelos botões do painel e junte localmente
+python scripts/montar_entrega.py --do-portal eventos-baixado.csv decisoes-baixado.csv
 python scripts/validar_entrega.py               # confere o formato dos 4 arquivos
 ```
 
@@ -267,7 +269,7 @@ cp .env.example .env                                   # ANTHROPIC_API_KEY para 
 .venv/Scripts/python -m app.motor.calibracao           # gera var/calibracao.json
 .venv/Scripts/python -m app.seed                       # denúncias de demonstração
 .venv/Scripts/python -m uvicorn app.main:app --reload  # API em http://localhost:8000 (Swagger em /docs)
-.venv/Scripts/python -m pytest -q                      # 176 testes automatizados (14h10)
+.venv/Scripts/python -m pytest -q                      # 185 testes automatizados (15h)
 cd portal && npm install && npm run dev                # portal em http://localhost:5173
 ```
 

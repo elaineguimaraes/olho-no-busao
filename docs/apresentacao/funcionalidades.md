@@ -81,7 +81,10 @@ O cidadão pergunta "quando chega?" ou denuncia o ônibus, de forma anônima, pe
 ## Confiança (slide 11)
 - Anônimo de verdade (itens 2 e 5).
 - Evento não é fato: tudo vem com evidência e grau de confiança.
-- Duas IAs diferentes: regras detectam, outro modelo avalia, a pessoa decide e fica registrado.
+- Dois verificadores de natureza diferente: regras sobre o GPS detectam, um modelo de IA avalia, a pessoa decide e fica registrado.
+- Segurança: nenhum cidadão vê dado de denúncia, nem pela IA (ela só diz a situação do próprio protocolo). O portal da Prefeitura pede token ao abrir. Em emergência (assédio, agressão, furto), a IA orienta ligar 190, 180 ou 193.
+- A IA nunca inventa: se o modelo falhar, a recomendação fica pendente, sem resposta pronta no lugar.
+- **Na demo:** deixar o token já salvo no navegador da apresentação (o portal pede ao abrir).
 - Só usamos o dado de GPS disponível no momento (regra de corte da SMTR): nada de "olhar o futuro".
 
 ## O que NÃO dizer

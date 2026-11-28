@@ -51,7 +51,7 @@ Atualizado: 28/11/2026, por volta de 13h30.
 
 | Número | Valor | Fonte / comando |
 | --- | --- | --- |
-| Testes automatizados | 176 às 14h10 [A PREENCHER: número final] | `python -m pytest -q` |
+| Testes automatizados | 185 às 15h [A PREENCHER: número final] | `python -m pytest -q` |
 | Calibração na subida do container | cerca de 2 s | comentário do `Dockerfile` |
 | Linhas e pontos do GTFS | [A PREENCHER se for citar] | `referencias/gtfs_schedule.zip` |
 

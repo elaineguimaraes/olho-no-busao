@@ -89,7 +89,7 @@ Duas colunas: **Para o cidadão** e **Para a Prefeitura**. Cada item leva um sel
 
 ## 9. O portal da Prefeitura (30 s)
 - Painel com denúncias por tipo, por horário e por situação.
-- **Ranking** das linhas e dos ônibus mais denunciados, ao lado da **regularidade medida pelo GPS**.
+- **Ranking** das linhas e dos ônibus mais denunciados, com quantas denúncias o GPS confirmou.
 - Detalhe da denúncia com a evidência e a recomendação da IA; o servidor decide.
 - **Alertas do GPS** (comboio, buraco de intervalo, desvio) entram na mesma fila, com o selo "Alerta do GPS": a IA recomenda e o servidor decide.
 - Exportação dos dados (eventos e decisões).
@@ -110,7 +110,8 @@ Duas colunas: **Para o cidadão** e **Para a Prefeitura**. Cada item leva um sel
 ## 11. Confiança e privacidade (20 s)
 - **Anônimo de verdade:** nenhum telefone, nome ou contato é gravado, nem codificado. O cidadão acompanha a denúncia só pelo protocolo.
 - **Evento não é fato:** tudo vem com evidência e grau de confiança.
-- **Duas IAs diferentes:** uma regra detecta e outro modelo avalia. A **pessoa decide**, e a decisão fica registrada.
+- **Dois verificadores de natureza diferente:** regras sobre o GPS detectam, um modelo de IA avalia. A **pessoa decide**, e a decisão fica registrada.
+- **Segurança:** nenhum cidadão vê dado de denúncia (nem a própria IA mostra); o portal da Prefeitura exige token. A IA nunca inventa recomendação: se falhar, a triagem fica pendente.
 
 ## 12. Engenharia (20 s)
 - Dados reais da SMTR: GPS da frota e GTFS (linhas, pontos e trajetos). Calibrado em 222.870 chegadas de três sábados, sem fine-tuning: tempo típico de cada trecho entre pontos.
@@ -118,7 +119,7 @@ Duas colunas: **Para o cidadão** e **Para a Prefeitura**. Cada item leva um sel
 - Só usa o dado disponível no momento da previsão (regra de corte da SMTR).
 - Testamos e descartamos: corrigir a previsão pelo ritmo recente do ônibus piorou o resultado, então ficou desligado.
 - Stack: Python (FastAPI), React, Claude (Anthropic), WhatsApp Cloud API, num container com HTTPS. [A PREENCHER: onde está no ar]
-- Testes automatizados: 176 às 14h10 [A PREENCHER: número final de `pytest -q`].
+- Testes automatizados: 185 às 15h [A PREENCHER: número final de `pytest -q`].
 
 ## 13. Próximos passos e encerramento (20 s)
 - Próximos passos: "me avise quando chegar", regularidade de cada linha (intervalo real × planejado; frota na rua × prevista), mapa dos pontos críticos da cidade, qualidade do GPS por operadora, integração com a central de atendimento da Prefeitura e feed aberto para apps de transporte (GTFS-realtime).
