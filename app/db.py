@@ -8,9 +8,17 @@ from sqlmodel import Session, SQLModel, create_engine
 from app.config import get_settings
 
 _url = get_settings().database_url
+# Painéis costumam entregar postgres:// ou postgresql://; o driver instalado é o psycopg 3.
+for _prefixo in ("postgres://", "postgresql://"):
+    if _url.startswith(_prefixo):
+        _url = "postgresql+psycopg://" + _url.removeprefix(_prefixo)
 if _url.startswith("sqlite:///"):
     os.makedirs(os.path.dirname(_url.removeprefix("sqlite:///")) or ".", exist_ok=True)
-engine = create_engine(_url, connect_args={"check_same_thread": False} if _url.startswith("sqlite") else {})
+engine = create_engine(
+    _url,
+    connect_args={"check_same_thread": False} if _url.startswith("sqlite") else {},
+    pool_pre_ping=True,
+)
 
 if _url.startswith("sqlite"):
     @event.listens_for(engine, "connect")

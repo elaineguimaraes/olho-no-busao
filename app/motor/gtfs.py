@@ -19,7 +19,7 @@ import numpy as np
 from app.motor.geo import projeta, xy
 
 GTFS_PADRAO = Path("data/builders-day-rio/mobilidade/referencias/gtfs_schedule.zip")
-CACHE_PADRAO = Path("var/gtfs.pkl")
+CACHE_PADRAO = Path("var/gtfs-v2.pkl")
 
 
 @dataclass
@@ -28,7 +28,14 @@ class Gtfs:
     tracados: dict[str, tuple]                            # shape_id -> (x, y, dist_acumulada)
     info: dict[str, tuple[str, str, str, str]]            # shape_id -> (servico, route_id, direction_id, destino)
     seq: dict[str, list[tuple[int, str]]]                 # shape_id -> [(stop_sequence, stop_id)]
+    freq: dict[str, list[tuple[bool, int, int, int]]] = field(default_factory=dict)  # shape -> [(sabado, ini_s, fim_s, intervalo_s)]
     _no_tracado: dict = field(default_factory=dict, repr=False)
+
+    def intervalo_planejado(self, shape_id: str, segundos_do_dia: int) -> int | None:
+        """Intervalo programado (s) do traçado naquele horário (hora local), preferindo viagens de sábado."""
+        faixas = [f for f in self.freq.get(shape_id, []) if f[1] <= segundos_do_dia < f[2]]
+        faixas.sort(key=lambda f: not f[0])
+        return faixas[0][3] if faixas else None
 
     def pontos_do_tracado(self, shape_id: str) -> list[tuple[int, str, str, float]]:
         """Pontos do traçado em ordem, com a distância ao longo dele: [(seq, stop_id, nome, dist)]."""
@@ -74,9 +81,12 @@ def carregar_gtfs(caminho: Path | str = GTFS_PADRAO, cache: Path | str | None = 
             return pickle.load(f)
     z = zipfile.ZipFile(caminho)
     pontos = {r["stop_id"]: (r["stop_name"], float(r["stop_lat"]), float(r["stop_lon"])) for r in _ler(z, "stops.txt")}
+    sabado = {c["service_id"] for c in _ler(z, "calendar.txt") if c.get("saturday") == "1"}
     trip_por_shape: dict[str, str] = {}
     info: dict[str, tuple] = {}
+    viagem: dict[str, tuple[str, bool]] = {}
     for r in _ler(z, "trips.txt"):
+        viagem[r["trip_id"]] = (r["shape_id"], r["service_id"] in sabado)
         # mesma escolha do gabarito da organização: a primeira viagem de cada traçado
         trip_por_shape.setdefault(r["shape_id"], r["trip_id"])
         info.setdefault(r["shape_id"], (r["trip_short_name"], r["route_id"], r["direction_id"], r["trip_headsign"]))
@@ -96,7 +106,13 @@ def carregar_gtfs(caminho: Path | str = GTFS_PADRAO, cache: Path | str | None = 
         x, y = xy(a[:, 0], a[:, 1])
         d = np.concatenate([[0], np.cumsum(np.hypot(np.diff(x), np.diff(y)))])
         tracados[s] = (x, y, d)
-    g = Gtfs(pontos=pontos, tracados=tracados, info=info, seq=dict(seq))
+    hms = lambda v: sum(int(x) * m for x, m in zip(v.split(":"), (3600, 60, 1)))  # noqa: E731
+    freq: dict[str, list] = collections.defaultdict(list)
+    for r in _ler(z, "frequencies.txt"):
+        if r["trip_id"] in viagem:
+            s, sab = viagem[r["trip_id"]]
+            freq[s].append((sab, hms(r["start_time"]), hms(r["end_time"]), int(r["headway_secs"])))
+    g = Gtfs(pontos=pontos, tracados=tracados, info=info, seq=dict(seq), freq=dict(freq))
     for s in g.seq:
         g.pontos_do_tracado(s)
     if cache:
