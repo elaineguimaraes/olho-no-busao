@@ -1,6 +1,6 @@
 # Olho no Busão · Apresentação base (versão 1)
 
-Para a designer montar a apresentação final, que será projetada. Pitch de **6 minutos** (cerca de 5min40 de fala, com folga), com 13 slides. A identidade visual está em `docs/IDENTIDADE.md`.
+Para a designer montar a apresentação final, que será projetada. Pitch de **6 minutos** (cerca de 5min40 de fala, com folga), com 13 slides. A identidade visual está em `docs/IDENTIDADE.md`. **Todo número usado aqui está em `docs/apresentacao/numeros.md`, com fonte.**
 
 - **Números marcados `[A PREENCHER]` só entram com o valor real medido.** Nunca invente nem arredonde para cima: os jurados conferem.
 - **Não use** brasão, logotipo ou cores da Prefeitura, nem o nome "1746". Não somos canal oficial.
@@ -21,7 +21,7 @@ Para a designer montar a apresentação final, que será projetada. Pitch de **6
 - A reclamação do passageiro chega solta, sem prova, e atraso ou ônibus que não passou só é apurado no dia seguinte.
 - A cidade **já sabe onde cada ônibus está** (GPS), mas não cruza isso com o que o passageiro vive.
 - *Visual:* pessoa no ponto olhando o relógio, com um balão "e aí, vem ou não vem?".
-- *Fonte:* SMTR / Anexo I do Desafio Rio 2025.
+- *Fonte:* SMTR, Prefeitura do Rio de Janeiro (README do desafio, `mobilidade/README.md`).
 
 ## 3. A solução em uma frase (15 s)
 > O cidadão fiscaliza o ônibus pelo WhatsApp, de forma anônima, e cada denúncia é **conferida automaticamente pelo GPS da SMTR** antes de chegar ao servidor da Prefeitura, que decide.
@@ -39,7 +39,7 @@ Fluxo em 4 blocos, da esquerda para a direita:
 - *Visual:* diagrama com ícones, na cor `marca`.
 
 ## 5. Funcionalidades (40 s)
-Duas colunas: **Para o cidadão** e **Para a Prefeitura**. Cada item leva um selo de status. Confirme os selos com a Elaine às 16h45: só entra como "No ar" o que estiver funcionando na demo.
+Duas colunas: **Para o cidadão** e **Para a Prefeitura**. Cada item leva um selo de status. Confirme os selos com a Elaine às 16h45: só entra como "No ar" o que estiver funcionando na demo. Situação às 13h30 (ver "Status" em `docs/PLANO.md`): motor de previsão e regras de verificação prontos; agentes, GPS ao vivo, detector proativo e portal em andamento; regularidade e "me avise" não iniciados.
 
 | Para o cidadão (WhatsApp) | Status |
 | --- | --- |
@@ -76,7 +76,8 @@ Duas colunas: **Para o cidadão** e **Para a Prefeitura**. Cada item leva um sel
 | --- | --- |
 | Passou direto | O ônibus passou pelo ponto sem parar? |
 | Demora ou não passou | O intervalo entre os ônibus ficou bem acima do normal da linha? |
-| Desvio | O ônibus saiu do trajeto? |
+| Desvio | O ônibus andou longe (mais de 500 m) de todos os trajetos da linha? |
+| Velocidade | Passou de 70 km/h em mais de um trecho? |
 | Lotação, conservação, conduta | O GPS não vê. Fica sinalizado e conta no ranking |
 
 - Resultado: **GPS confirma o relato**, **sem evidência**, **inconclusivo** ou **não verificável**.
@@ -93,11 +94,12 @@ Duas colunas: **Para o cidadão** e **Para a Prefeitura**. Cada item leva um sel
 ## 10. O que entregamos do desafio oficial (25 s)
 | Nível da SMTR | Meta da Prefeitura | Nosso resultado |
 | --- | --- | --- |
-| 1. Previsão de chegada | 90% dos casos com erro de até 2 min | **78,6%** nos 5 exemplos oficiais com resposta conhecida (linha de base oficial: de 26% a 47%) |
+| 1. Previsão de chegada | 90% dos casos com erro de até 2 min | **78,6%** nos 5 exemplos oficiais (3.295 de 4.193 pedidos com resposta conhecida; linha de base oficial nos mesmos exemplos: de 26,1% a 46,9%). 100% dos 42.480 pedidos do caso principal respondidos |
 | 2. Detector de eventos | Alerta em até 2 min | **[A PREENCHER]** eventos com evidência |
 | 3. Triagem com humano | 85% de concordância IA × operador | **[A PREENCHER]**% |
 
-- *Sobre o 78,6%:* validação honesta. O motor foi calibrado só com outros sábados, sem o dia avaliado. A nota dos casos principal e adicional é calculada pelos jurados.
+- *Sobre o 78,6%:* validação honesta. O motor foi calibrado só com outros sábados (07 e 14/11), sem o dia avaliado (21/11). A nota dos casos principal e adicional é calculada pelos jurados: não cite número para eles.
+- *Visual sugerido:* barras por linha (629, 557, 483, 867, 863), nossa barra ao lado da linha de base, com a meta de 90% tracejada. Valores em `numeros.md`.
 - *Atenção:* a concordância só entra se vier de decisões reais do dia, nunca dos dados de demonstração.
 
 ## 11. Confiança e privacidade (20 s)
@@ -106,10 +108,12 @@ Duas colunas: **Para o cidadão** e **Para a Prefeitura**. Cada item leva um sel
 - **Duas IAs diferentes:** uma regra detecta e outro modelo avalia. A **pessoa decide**, e a decisão fica registrada.
 
 ## 12. Engenharia (20 s)
-- Dados reais da SMTR: GPS da frota e GTFS (linhas, pontos e trajetos).
-- Lida com dado sujo: relógio errado, registros repetidos, ônibus sem trajeto.
+- Dados reais da SMTR: GPS da frota e GTFS (linhas, pontos e trajetos). Calibrado em 222.870 chegadas de três sábados, sem fine-tuning: tempo típico de cada trecho entre pontos.
+- Lida com dado sujo: relógio errado, registros repetidos (cerca de 4%), ônibus sem trajeto (22% dos registros). Na dúvida, o resultado é "inconclusivo", nunca "improcedente".
 - Só usa o dado disponível no momento da previsão (regra de corte da SMTR).
-- Stack: Python (FastAPI), React, Claude (Anthropic), WhatsApp Cloud API, em produção numa VPS com HTTPS.
+- Testamos e descartamos: corrigir a previsão pelo ritmo recente do ônibus piorou o resultado, então ficou desligado.
+- Stack: Python (FastAPI), React, Claude (Anthropic), WhatsApp Cloud API, num container com HTTPS. [A PREENCHER: onde está no ar]
+- Testes automatizados: [A PREENCHER: número final de `pytest -q`].
 
 ## 13. Próximos passos e encerramento (20 s)
 - Próximos passos: mapa dos pontos críticos da cidade, qualidade do GPS por operadora, integração com a central de atendimento da Prefeitura e feed aberto para apps de transporte (GTFS-realtime).

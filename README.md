@@ -101,7 +101,7 @@ Parcela das previsões com erro de até 2 minutos nos 5 exemplos oficiais (21/11
 | 483 | **65,7%** | 26,1% |
 | 867 | **88,2%** | 46,9% |
 | 863 | **71,1%** | 42,6% |
-| **Total** | **78,6%** | |
+| **Total** | **78,6%** (3.295 de 4.193 pedidos com resposta conhecida) | |
 
 Referências do desafio: linha de base 41,4% e regra de bolso 46% no caso principal; meta da Prefeitura 90%. A nota dos casos principal e adicional é calculada pelos jurados.
 

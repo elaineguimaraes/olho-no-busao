@@ -3,6 +3,23 @@
 Slogan: "Saiba quando chega. Avise quando falha." Trilha Prefeitura do Rio (Desafio 10 da SMTR). Prazo: 17h30 de 28/11/2026.
 Documento vivo: atualize quando o plano mudar e rode o revisor.
 
+## Status (13h de 28/11; atualize a cada marco)
+
+| Item | Situação | Onde |
+| --- | --- | --- |
+| 1. Motor (GTFS, limpeza do GPS com regra de corte, calibração por trecho, previsão) | **Pronto** | `app/motor/` |
+| 2. CSVs obrigatórios: principal (42.480 pedidos) e adicional (226), 100% respondidos; 78,6% em até 2 min nos 5 exemplos | **Pronto** | raiz, `scripts/gerar_previsoes.py` |
+| 3. Regras de verificação `regras-gps-v1` (passou direto, intervalo, desvio, velocidade, identificação do veículo) | **Pronto** | `app/motor/regras.py` |
+| Webhook da Meta, API do portal, modelo de dados, seed, Dockerfile único, Postgres | **Pronto** | `app/whatsapp/`, `app/api/`, `Dockerfile` |
+| README final e deploy documentado | **Rascunho**, com `[PREENCHER]` | `README.md`, `docs/DEPLOY.md` |
+| 4. Agente de atendimento (WhatsApp + chat web `/api/chat`) | Em andamento | `app/agente/` |
+| GPS ao vivo | Em andamento | `app/motor/aovivo.py` |
+| 5. Agente verificador (Haiku) | Em andamento | `app/agente/`, `app/servicos/verificacao.py` |
+| 6. Detector proativo + `eventos.csv` | Em andamento | `app/motor/` |
+| Portal (painel, lista, detalhe com decisão) | Em andamento (colegas) | `portal/` |
+| 7. Regularidade por linha, 8. "Me avise" | Não iniciado | |
+| Deploy público com HTTPS | [A PREENCHER] | `docs/DEPLOY.md` |
+
 ## A ideia em uma frase
 
 O cidadão fiscaliza o ônibus pelo WhatsApp, e cada denúncia é **conferida automaticamente contra o GPS da SMTR** antes de chegar ao servidor da Prefeitura, que decide no portal. O mesmo WhatsApp responde quando o próximo ônibus chega ao ponto mais próximo.
