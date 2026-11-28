@@ -298,7 +298,7 @@ def test_resumo(client, base):
     assert r["total"] == 4
     assert r["por_status"]["procedente"] == 1 and r["por_status"]["improcedente"] == 1
     assert r["por_status"]["aguardando_decisao"] == 1 and r["por_status"]["recebida"] == 1
-    assert r["por_status"]["arquivada"] == 0 and len(r["por_status"]) == 6
+    assert r["por_status"]["arquivada"] == 0 and len(r["por_status"]) == 7
     assert r["por_tipo"]["demora"] == 1 and r["por_tipo"]["outro"] == 0 and len(r["por_tipo"]) == len(TipoDenuncia)
     assert r["por_resultado_gps"] == {"confirmada": 2, "sem_evidencia": 0, "inconclusiva": 0, "nao_verificavel": 1}
     assert [h["hora"] for h in r["por_hora"]] == list(range(24))

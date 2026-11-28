@@ -22,9 +22,9 @@ Fonte da verdade entre o backend e o portal. **Mudou um campo? Atualize este arq
 | Campo | Valores |
 | --- | --- |
 | `tipo` | `passou_direto`, `demora`, `nao_passou`, `desvio`, `velocidade`, `lotacao`, `conservacao`, `conduta`, `outro`, `comboio`, `buraco` (os dois últimos só em alertas do GPS) |
-| `status` | `recebida`, `verificando`, `aguardando_decisao`, `procedente`, `improcedente`, `arquivada` |
+| `status` | `recebida`, `verificando`, `aguardando_decisao`, `procedente`, `improcedente`, `arquivada`, `fiscalizar` (encaminhada para vistoria do veículo) |
 | `resultado_gps` | `confirmada`, `sem_evidencia`, `inconclusiva`, `nao_verificavel` |
-| `recomendacao` | `procedente`, `improcedente`, `inconclusiva` |
+| `recomendacao` | `procedente`, `improcedente`, `inconclusiva`, `fiscalizar` (vistoria do veículo; usada quando o GPS não mede o relato) |
 | `decisao_humana` | `aceitou`, `rejeitou`, `ajustou` |
 | `canal` | `whatsapp`, `web`, `gps` (`gps` só em alertas do GPS) |
 | `origem` | `cidadao` (denúncia anônima), `gps` (alerta do detector proativo) |
@@ -165,7 +165,7 @@ Corpo:
 { "decisao_humana": "ajustou", "resultado_final": "improcedente", "operador": "Ana (SMTR)", "observacao": "Veículo estava em outra linha." }
 ```
 
-- `resultado_final` aceita `procedente`, `improcedente` ou `arquivada`.
+- `resultado_final` aceita `procedente`, `improcedente`, `arquivada` ou `fiscalizar`. A recomendação da IA (`recomendacao`) usa `procedente`, `improcedente`, `inconclusiva` ou `fiscalizar` (ação concreta quando o GPS não mede o relato: lotação, conservação, conduta, acessibilidade).
 - Com o token do Supabase, o `operador` gravado é o servidor logado (`user_metadata.nome` ou o e-mail), não o do corpo. Com o token estático, vale o `operador` do corpo.
 - Grava uma nova `Decisao`, sem apagar as anteriores (trilha de auditoria), e atualiza o `status` da denúncia para `resultado_final`.
 - `procedente` abre a ação de fiscalização em campo (`pendente`, `responsavel` = operador da decisão), uma só por denúncia: decidir procedente de novo não duplica. Outra decisão não apaga a ação; ela só some da lista e do detalhe enquanto a denúncia não estiver `procedente`.

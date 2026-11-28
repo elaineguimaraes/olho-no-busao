@@ -90,7 +90,7 @@ def test_travas_da_politica_dado_sujo_nunca_improcedente():
     t = V.triar({}, Achado("inconclusiva", 0.3, "buraco"), chamar=lambda s, m: imp)
     assert t.recomendacao == "inconclusiva"
     t = V.triar({}, Achado("nao_verificavel", 1.0, "lotação"), chamar=lambda s, m: imp)
-    assert t.recomendacao == "inconclusiva"
+    assert t.recomendacao == "fiscalizar"
 
 
 def test_nao_verificavel_e_gps_indisponivel(session):
@@ -99,7 +99,7 @@ def test_nao_verificavel_e_gps_indisponivel(session):
     triar = TRIAR_OK
     v1 = S.verificar_denuncia(session, d1.id, fonte_gps=lambda: ({}, REF), gtfs=gtfs(), triar=triar, modo_gps="aovivo")
     v2 = S.verificar_denuncia(session, d2.id, fonte_gps=lambda: ({}, REF), gtfs=gtfs(), triar=triar, modo_gps="aovivo")
-    assert v1.resultado_gps.value == "nao_verificavel" and v1.recomendacao.value == "inconclusiva"
+    assert v1.resultado_gps.value == "nao_verificavel" and v1.recomendacao.value == "fiscalizar"
     assert v2.resultado_gps.value == "inconclusiva" and "indisponível" in v2.evidencia
 
 

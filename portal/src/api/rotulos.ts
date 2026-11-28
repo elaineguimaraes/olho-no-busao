@@ -47,6 +47,7 @@ export const ROTULO_STATUS: Record<Status, string> = {
   procedente: 'Procedente',
   improcedente: 'Improcedente',
   arquivada: 'Arquivada',
+  fiscalizar: 'Em fiscalização',
 }
 
 // Cores dos selos de status mapeadas para os tokens de tema.css.
@@ -57,6 +58,7 @@ export const COR_STATUS: Record<Status, string> = {
   procedente: 'bg-sucesso-fundo text-sucesso ring-sucesso/30',
   improcedente: 'bg-perigo-fundo text-perigo ring-perigo/30',
   arquivada: 'bg-borda/50 text-neutro ring-neutro/30',
+  fiscalizar: 'bg-marca-clara text-marca ring-marca/30',
 }
 
 export const ROTULO_ETAPA: Record<Etapa, string> = {
@@ -64,6 +66,7 @@ export const ROTULO_ETAPA: Record<Etapa, string> = {
   procedente: 'Procedentes',
   improcedente: 'Improcedentes',
   arquivada: 'Arquivadas',
+  fiscalizar: 'Em fiscalização',
 }
 
 export const ROTULO_FISCALIZACAO: Record<StatusFiscalizacao, string> = {
@@ -83,6 +86,7 @@ export const ROTULO_RECOMENDACAO: Record<Recomendacao, string> = {
   procedente: 'Procedente',
   improcedente: 'Improcedente',
   inconclusiva: 'Inconclusiva',
+  fiscalizar: 'Fiscalizar o veículo',
 }
 
 export const ROTULO_DECISAO_HUMANA: Record<DecisaoHumana, string> = {

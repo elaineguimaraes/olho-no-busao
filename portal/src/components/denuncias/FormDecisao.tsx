@@ -32,13 +32,19 @@ const OPCOES: { valor: ResultadoFinal; titulo: string; explicacao: string; cor: 
     explicacao: 'Sem dados para agir (duplicada, incompleta).',
     cor: 'border-neutro bg-neutro-fundo text-neutro',
   },
+  {
+    valor: 'fiscalizar',
+    titulo: 'Fiscalizar o veículo',
+    explicacao: 'O GPS não mede: vistoria do ônibus na garagem ou em campo.',
+    cor: 'border-marca bg-marca-clara text-marca',
+  },
 ]
 
 /** Compara a escolha do servidor com a recomendação do agente (trilha de auditoria e concordância IA × servidor). */
 function decisaoHumana(escolha: ResultadoFinal, rec: Recomendacao | null): DecisaoHumana {
-  if (rec === 'procedente' || rec === 'improcedente') {
+  if (rec === 'procedente' || rec === 'improcedente' || rec === 'fiscalizar') {
     if (escolha === rec) return 'aceitou'
-    if (escolha === 'procedente' || escolha === 'improcedente') return 'rejeitou'
+    if (escolha === 'procedente' || escolha === 'improcedente' || escolha === 'fiscalizar') return 'rejeitou'
   }
   return 'ajustou'
 }

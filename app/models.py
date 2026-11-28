@@ -57,6 +57,7 @@ class StatusDenuncia(str, Enum):
     procedente = "procedente"
     improcedente = "improcedente"
     arquivada = "arquivada"
+    fiscalizar = "fiscalizar"   # encaminhada para vistoria do veículo (o que o GPS não mede)
 
 
 class ResultadoGPS(str, Enum):
@@ -70,6 +71,7 @@ class Recomendacao(str, Enum):
     procedente = "procedente"
     improcedente = "improcedente"
     inconclusiva = "inconclusiva"
+    fiscalizar = "fiscalizar"   # ação: vistoria do veículo (lotação, conservação, conduta, acessibilidade)
 
 
 class DecisaoHumana(str, Enum):

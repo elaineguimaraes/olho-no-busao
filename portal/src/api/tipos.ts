@@ -27,13 +27,14 @@ export const STATUS = [
   'procedente',
   'improcedente',
   'arquivada',
+  'fiscalizar',
 ] as const
 export type Status = (typeof STATUS)[number]
 
 export const RESULTADOS_GPS = ['confirmada', 'sem_evidencia', 'inconclusiva', 'nao_verificavel'] as const
 export type ResultadoGps = (typeof RESULTADOS_GPS)[number]
 
-export const RECOMENDACOES = ['procedente', 'improcedente', 'inconclusiva'] as const
+export const RECOMENDACOES = ['procedente', 'improcedente', 'inconclusiva', 'fiscalizar'] as const
 export type Recomendacao = (typeof RECOMENDACOES)[number]
 
 export const DECISOES_HUMANAS = ['aceitou', 'rejeitou', 'ajustou'] as const
@@ -48,7 +49,7 @@ export const ORIGENS = ['cidadao', 'gps'] as const
 export type Origem = (typeof ORIGENS)[number]
 
 /** Valores aceitos em `resultado_final` no POST de decisão. */
-export const RESULTADOS_FINAIS = ['procedente', 'improcedente', 'arquivada'] as const
+export const RESULTADOS_FINAIS = ['procedente', 'improcedente', 'arquivada', 'fiscalizar'] as const
 export type ResultadoFinal = (typeof RESULTADOS_FINAIS)[number]
 
 /** Etapa da ação de fiscalização em campo (criada quando a denúncia é decidida procedente). */
@@ -64,6 +65,7 @@ export const ETAPAS = {
   procedente: ['procedente'],
   improcedente: ['improcedente'],
   arquivada: ['arquivada'],
+  fiscalizar: ['fiscalizar'],
 } as const satisfies Record<string, readonly Status[]>
 export type Etapa = keyof typeof ETAPAS
 
