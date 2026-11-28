@@ -146,10 +146,18 @@ def regra_passou_direto(gtfs, gps, servico, stop_id, quando, ref, veiculo=None) 
 
 
 def regra_intervalo(gtfs, gps, servico, stop_id, quando, ref) -> Achado:
-    """Demora / não passou: maior espera no ponto até o horário relatado, comparada ao intervalo programado."""
-    ini = quando - 3600
-    ps, cob = passagens(gtfs, gps, servico, stop_id, ini, quando, ref)
+    """Demora / não passou: maior espera no ponto até o horário relatado, comparada ao intervalo programado.
+
+    A janela começa onde o GPS começa (no máximo 1 h antes): antes disso não há dado, e contar o vazio como
+    espera inventaria um buraco (GPS ao vivo guarda só ~20 min; os arquivos começam às 10h).
+    """
     nome = gtfs.pontos.get(stop_id, ("ponto",))[0]
+    inicio_gps = min((r.t for regs in gps.values() for r in disponiveis(regs[:50], ref)), default=None)
+    if inicio_gps is None or inicio_gps >= quando:
+        return Achado("inconclusiva", 0.2, f"Sem registros de GPS disponíveis antes de {_hora_rio(quando)}: não dá para "
+                      f"medir a espera da linha {servico} no ponto {nome}.", {"cobertura": {"veiculos": 0}})
+    ini = max(quando - 3600, inicio_gps)
+    ps, cob = passagens(gtfs, gps, servico, stop_id, ini, quando, ref)
     planejado = next((gtfs.intervalo_planejado(s, _segundos_do_dia_rio(quando)) for s in tracados_da_linha(gtfs, servico)
                       if gtfs.intervalo_planejado(s, _segundos_do_dia_rio(quando))), None)
     tempos = [ini] + [p.t for p in ps] + [quando]
@@ -164,8 +172,14 @@ def regra_intervalo(gtfs, gps, servico, stop_id, quando, ref) -> Achado:
         return Achado("inconclusiva", 0.3, f"Mais da metade dos veículos da linha {servico} não informa o traçado: as passagens "
                       f"pelo ponto {nome} não podem ser contadas com segurança.", dados)
     txt = f"Linha {servico} no ponto {nome}: maior espera de {espera / 60:.0f} min ({ultima}); intervalo programado de {planejado / 60:.0f} min."
-    if espera >= max(2 * planejado, planejado + 600):
+    limiar = max(2 * planejado, planejado + 600)
+    if ini > quando - 3600:
+        txt += f" GPS disponível desde {_hora_rio(ini)}."
+        dados["gps_desde"] = iso(ini)
+    if espera >= limiar:
         return Achado("confirmada", 0.8 if len(ps) >= 2 else 0.65, txt + " Espera bem acima do programado.", dados)
+    if quando - ini < limiar:
+        return Achado("inconclusiva", 0.35, txt + " Janela de GPS curta demais para descartar uma espera longa.", dados)
     if espera <= 1.2 * planejado:
         return Achado("sem_evidencia", 0.7, txt + " Espera dentro do programado.", dados)
     return Achado("inconclusiva", 0.5, txt + " Acima do programado, mas não o suficiente para confirmar.", dados)

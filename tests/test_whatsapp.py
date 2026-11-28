@@ -55,7 +55,7 @@ def configurar(monkeypatch):
             meta_graph_version="v23.0",
         )
         valores.update(extra)
-        s = Settings(_env_file=None, **valores)
+        s = Settings(_env_file=None, **{"anthropic_api_key": "", **valores})
         monkeypatch.setattr(config, "get_settings", lambda: s)
         return s
 

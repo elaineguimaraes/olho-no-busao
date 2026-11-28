@@ -9,16 +9,17 @@ Contrato de `tratar_mensagem(msg)`:
 - Em log, o número aparece só via `mascarar_telefone`. Não logue o texto do cidadão.
 - Pode levantar exceção: o chamador loga e segue (a mensagem não é reprocessada).
 
-Para plugar a IA: troque o corpo de `tratar_mensagem` (ou chame o agente a partir dele)
-mantendo a assinatura. As constantes BOTAO_* e as mensagens abaixo podem ser reaproveitadas.
-
-v0 (sem IA): menu com dois botões, pedido de localização e respostas fixas.
+Com ANTHROPIC_API_KEY: o agente de atendimento (app/agente/atendimento.py) responde. O histórico
+da conversa fica só em `sessao.dados["historico"]` (memória, 30 min). Sem chave ou com erro na API,
+cai no v0 (menu com dois botões, pedido de localização e respostas fixas).
 """
 from __future__ import annotations
 
+import asyncio
 import logging
 import unicodedata
 
+from app.agente import atendimento
 from app.whatsapp import meta, sessao as sessoes
 from app.whatsapp.mensagem import TIPO_BOTAO, TIPO_LOCALIZACAO, TIPO_TEXTO, MensagemRecebida
 from app.whatsapp.privacidade import mascarar_telefone
@@ -48,7 +49,10 @@ MSG_DENUNCIA_EM_BREVE = (
     f"{AVISO_ANONIMATO}"
 )
 
+MSG_SO_TEXTO = "Por aqui eu entendo texto e localização. Pode escrever o que aconteceu?"
+
 ETAPA_MENU = "menu"
+ETAPA_AGENTE = "agente"
 ETAPA_AGUARDANDO_LOCALIZACAO = "aguardando_localizacao"
 
 _PALAVRAS_MENU = {"menu", "inicio", "oi", "ola", "comecar"}
@@ -80,9 +84,58 @@ async def _mostrar_menu(wa_id: str, saudacao: bool) -> None:
     await meta.enviar_botoes(wa_id, MSG_SAUDACAO if saudacao else MSG_MENU, BOTOES_MENU)
 
 
+def _entrada_do_agente(msg: MensagemRecebida) -> str | None:
+    """Texto que o modelo recebe. Localização vira texto com lat/lon. None = tipo que o agente não trata."""
+    if msg.tipo == TIPO_LOCALIZACAO and msg.latitude is not None and msg.longitude is not None:
+        return atendimento.texto_localizacao(msg.latitude, msg.longitude)
+    if msg.tipo in (TIPO_TEXTO, TIPO_BOTAO) and (msg.texto or "").strip():
+        return msg.texto.strip()[:2000]
+    return None
+
+
+async def _tratar_com_agente(msg: MensagemRecebida, sessao: sessoes.Sessao) -> bool:
+    """Responde com o agente. Devolve False (sem ter enviado nada) se o agente estiver indisponível."""
+    entrada = _entrada_do_agente(msg)
+    if entrada is None:
+        await meta.enviar_texto(msg.wa_id, MSG_SO_TEXTO)
+        return True
+    if msg.tipo == TIPO_LOCALIZACAO:
+        sessao.dados["localizacao"] = (msg.latitude, msg.longitude)
+    try:
+        # SDK síncrona: roda fora do event loop. Só o texto vai para o agente, nunca o wa_id.
+        respostas, historico = await asyncio.to_thread(
+            atendimento.responder, sessao.dados.get("historico", []), entrada, "whatsapp")
+    except atendimento.AgenteIndisponivel:
+        return False
+    except Exception:
+        logger.exception("falha inesperada no agente (mensagem %s)", msg.message_id)
+        return False
+    sessao.dados["historico"] = historico
+    sessao.etapa = ETAPA_AGENTE
+    for i, texto in enumerate(respostas):
+        # Se o agente pediu a localização, a última mensagem vai com o botão nativo do WhatsApp.
+        pede_local = "localiza" in texto.lower() and "localizacao" not in sessao.dados
+        if i == len(respostas) - 1 and pede_local and len(texto) <= meta.LIMITE_CORPO_INTERATIVO:
+            await meta.pedir_localizacao(msg.wa_id, texto)
+        else:
+            await meta.enviar_texto(msg.wa_id, texto)
+    return True
+
+
 async def tratar_mensagem(msg: MensagemRecebida) -> None:
-    """Trata uma mensagem do cidadão e envia a resposta pelo WhatsApp (v0, sem IA)."""
+    """Trata uma mensagem do cidadão: agente de IA se disponível; senão, o menu v0."""
     sessao, nova = sessoes.obter_ou_criar(msg.wa_id)
+    if atendimento.disponivel():
+        logger.info("mensagem %s de %s tipo=%s nova_sessao=%s via=agente",
+                    msg.message_id, mascarar_telefone(msg.wa_id), msg.tipo, nova)
+        if await _tratar_com_agente(msg, sessao):
+            return
+        logger.warning("agente indisponível; usando o menu v0 (mensagem %s)", msg.message_id)
+    await _tratar_v0(msg, sessao, nova)
+
+
+async def _tratar_v0(msg: MensagemRecebida, sessao: sessoes.Sessao, nova: bool) -> None:
+    """Menu v0 (sem IA): fallback quando não há chave ou a API da Anthropic falha."""
     escolha = _escolha(msg)
     logger.info(
         "mensagem %s de %s tipo=%s nova_sessao=%s etapa=%s escolha=%s",

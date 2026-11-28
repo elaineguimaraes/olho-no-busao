@@ -208,6 +208,30 @@ Usado pelo chat web e pelos testes. O agente do WhatsApp chama a mesma função 
 
 Resposta 201: `{"protocolo": "FO-7K3P9Q", "status": "recebida"}`. A verificação pelo GPS roda depois e muda o status para `aguardando_decisao`.
 
+### `POST /api/chat`
+
+Chat web com o mesmo agente de atendimento do WhatsApp (para testar sem WhatsApp). Público, sem token.
+
+Entrada (todos opcionais, mas é preciso mandar `texto` ou `lat`+`lon`):
+
+```json
+{ "sessao": "3f2a9c...", "texto": "quando chega o 483?", "lat": -22.9068, "lon": -43.1729 }
+```
+
+- `sessao`: id devolvido pela resposta anterior. Ausente, desconhecido ou expirado (30 min sem uso) = conversa nova.
+- `texto`: até 2000 caracteres. `lat`/`lon`: localização do cidadão (vão juntos; o agente recebe como texto).
+
+Resposta 200:
+
+```json
+{ "sessao": "3f2a9c0d1e...", "respostas": ["Opa! O ponto mais perto é ...", "Sua denúncia é anônima: não guardamos seu número."] }
+```
+
+- `sessao`: uuid hex (32 caracteres) gerado no servidor. Guarde e reenvie na próxima mensagem.
+- `respostas`: uma ou mais mensagens do agente, na ordem (texto simples, pode ter `*negrito*`).
+- Erros: 400 sem `texto` nem localização, ou `lat` sem `lon`; 422 campo inválido (`lat` fora de -90..90, texto longo); 503 atendente indisponível (sem `ANTHROPIC_API_KEY` ou erro na API da Anthropic). Sempre `{"detail": ...}`.
+- Anonimato: o histórico fica só na memória do servidor (30 min). Nada vai para o banco além da denúncia que o cidadão confirmar (gravada com `canal: "web"`).
+
 ### `GET /health`
 
 Resposta: `{"status": "ok", "env": "prod"}`

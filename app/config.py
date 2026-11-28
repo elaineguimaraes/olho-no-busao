@@ -28,6 +28,12 @@ class Settings(BaseSettings):
     modelo_atendimento: str = "claude-sonnet-5-5"
     modelo_verificador: str = "claude-haiku-5-5"  # tem de ser diferente do detector (regras)
 
+    # GPS da SMTR (app/motor/aovivo.py)
+    gps_modo: str = "aovivo"  # aovivo (API da SMTR) | replay (arquivos do dataset com relógio simulado)
+    gps_janela_min: int = 20  # minutos de GPS guardados em memória
+    gps_replay_arquivos: str = ""  # globs separados por vírgula; vazio = os cinco exemplos de 21/11
+    gps_replay_aquecimento_min: int = 20  # o relógio simulado começa este tanto depois do início do arquivo
+
 
 @lru_cache
 def get_settings() -> Settings:
