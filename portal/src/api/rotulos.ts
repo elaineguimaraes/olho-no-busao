@@ -31,14 +31,6 @@ export const COR_RESULTADO_GPS: Record<ResultadoGps, string> = {
   nao_verificavel: 'bg-neutro-fundo text-neutro ring-neutro/30',
 }
 
-/** Cores hexadecimais equivalentes, para gráficos (Recharts não usa classes do Tailwind). */
-export const HEX_RESULTADO_GPS: Record<ResultadoGps, string> = {
-  confirmada: '#16a34a',
-  sem_evidencia: '#dc2626',
-  inconclusiva: '#ca8a04',
-  nao_verificavel: '#64748b',
-}
-
 export const ROTULO_STATUS: Record<Status, string> = {
   // as três primeiras são a mesma etapa para o servidor (ETAPAS.a_decidir)
   recebida: 'A decidir',

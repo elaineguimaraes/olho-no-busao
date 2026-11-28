@@ -49,15 +49,6 @@ def ultima_verificacao():
     return select(todas.c.denuncia_id, todas.c.resultado_gps, todas.c.recomendacao).where(todas.c.rn == 1).subquery()
 
 
-def ultima_decisao():
-    """Subconsulta com a decisão vigente (a última) de cada denúncia (denuncia_id, decisao_humana)."""
-    ordem = func.row_number().over(
-        partition_by=Decisao.denuncia_id, order_by=(Decisao.decidido_em.desc(), Decisao.id.desc())
-    ).label("rn")
-    todas = select(Decisao.denuncia_id, Decisao.decisao_humana, ordem).subquery()
-    return select(todas.c.denuncia_id, todas.c.decisao_humana).where(todas.c.rn == 1).subquery()
-
-
 def condicoes_periodo(desde: Optional[datetime], ate: Optional[datetime], demonstracao: Optional[bool]) -> list:
     cond = []
     if desde is not None:
