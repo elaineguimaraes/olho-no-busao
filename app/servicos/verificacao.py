@@ -85,10 +85,7 @@ def gravar_triagem(session: Session, den: Denuncia, achado: regras.Achado, triar
     """Passa o achado do detector ao agente verificador, grava a Verificacao (os dois modelos e as duas
     confianças) e põe a denúncia em aguardando_decisao. Usada na verificação de denúncia e na importação
     dos alertas do GPS (scripts/importar_alertas.py)."""
-    tipo = getattr(den.tipo, "value", den.tipo)
-    dados_den = {"tipo": tipo, "servico": den.servico, "id_veiculo": den.id_veiculo,
-                 "stop_name": den.stop_name, "ocorrido_em": iso_z(den.ocorrido_em), "descricao": den.descricao}
-    tri = (triar or verificador.triar)(dados_den, achado)
+    tri = (triar or verificador.triar)(_dados_triagem(den), achado)
 
     v = Verificacao(
         denuncia_id=den.id,
@@ -96,10 +93,11 @@ def gravar_triagem(session: Session, den: Denuncia, achado: regras.Achado, triar
         evidencia=achado.evidencia[:2000],
         modelo_detector=achado.modelo,
         confianca_detector=round(float(achado.confianca), 2),
-        modelo_triagem=tri.modelo,
-        confianca_triagem=tri.confianca,
-        recomendacao=tri.recomendacao,
-        justificativa=tri.justificativa,
+        # sem fallback: se o modelo não respondeu, a triagem fica vazia (pendente) e é refeita depois
+        modelo_triagem=tri.modelo if tri else None,
+        confianca_triagem=tri.confianca if tri else None,
+        recomendacao=tri.recomendacao if tri else None,
+        justificativa=tri.justificativa if tri else None,
     )
     session.add(v)
     session.refresh(den)
@@ -109,6 +107,35 @@ def gravar_triagem(session: Session, den: Denuncia, achado: regras.Achado, triar
     session.commit()
     session.refresh(v)
     return v
+
+
+def _dados_triagem(den: Denuncia) -> dict:
+    return {"tipo": getattr(den.tipo, "value", den.tipo), "servico": den.servico, "id_veiculo": den.id_veiculo,
+            "stop_name": den.stop_name, "ocorrido_em": iso_z(den.ocorrido_em), "descricao": den.descricao}
+
+
+def refazer_triagens_pendentes(session: Session, triar: Callable | None = None) -> tuple[int, int]:
+    """Chama de novo o verificador nas verificações sem recomendação (o modelo falhou antes).
+    Usa o achado já gravado; nada do GPS é recalculado. Devolve (refeitas, ainda_pendentes)."""
+    from sqlmodel import select
+
+    refeitas = pendentes = 0
+    for v in session.exec(select(Verificacao).where(Verificacao.modelo_triagem.is_(None))).all():
+        den = session.get(Denuncia, v.denuncia_id)
+        if den is None or den.demonstracao:
+            continue
+        achado = regras.Achado(getattr(v.resultado_gps, "value", v.resultado_gps), v.confianca_detector or 0.0, v.evidencia or "",
+                               modelo=v.modelo_detector or "regras-gps-v1")
+        tri = (triar or verificador.triar)(_dados_triagem(den), achado)
+        if tri is None:
+            pendentes += 1
+            continue
+        v.modelo_triagem, v.confianca_triagem = tri.modelo, tri.confianca
+        v.recomendacao, v.justificativa = tri.recomendacao, tri.justificativa
+        session.add(v)
+        session.commit()
+        refeitas += 1
+    return refeitas, pendentes
 
 
 def _rodar(denuncia_id: int) -> None:

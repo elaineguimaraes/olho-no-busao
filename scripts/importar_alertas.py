@@ -2,7 +2,8 @@
 
 Cada alerta vira uma Denuncia com origem=gps e protocolo = id_evento ("ev-0001"), mais uma Verificacao
 com o achado do detector (regras-gps-v1, resultado confirmada, evidência e confiança do CSV) e a triagem
-do agente verificador (MODELO_VERIFICADOR; sem ANTHROPIC_API_KEY cai em "regra-fallback"). O status fica
+do agente verificador (MODELO_VERIFICADOR, sem fallback: se o modelo falhar, a triagem fica pendente e a
+próxima execução deste script a refaz). O status fica
 aguardando_decisao, e o servidor decide no portal como em qualquer denúncia.
 
 - Dados reais (GPS histórico da SMTR): demonstracao=False. Nenhum dado de cidadão.
@@ -33,7 +34,7 @@ from app.models import TIPOS_SO_GPS, Canal, Denuncia, Origem, StatusDenuncia, Ti
 from app.motor.regras import Achado  # noqa: E402
 from app.servicos.denuncias import buscar  # noqa: E402
 from app.servicos.tempo import agora_utc_naive  # noqa: E402
-from app.servicos.verificacao import gravar_triagem  # noqa: E402
+from app.servicos.verificacao import gravar_triagem, refazer_triagens_pendentes  # noqa: E402
 
 log = logging.getLogger("importar_alertas")
 
@@ -149,11 +150,15 @@ def main() -> None:
     init_db()
     with Session(engine) as s:
         criados, pulados = importar(s, escolhidos, nomes_pontos=nomes)
+        refeitas, pendentes = refazer_triagens_pendentes(s)
     por_tipo = defaultdict(int)
     for a in escolhidos:
         por_tipo[a["tipo"]] += 1
     print(f"{len(alertas)} alertas válidos ({sujas} linhas descartadas); escolhidos {len(escolhidos)} "
-          f"({dict(sorted(por_tipo.items()))}); criados {criados}, já existentes {pulados}")
+          f"({dict(sorted(por_tipo.items()))}); criados {criados}, já existentes {pulados}; "
+          f"triagens refeitas {refeitas}, ainda pendentes {pendentes}")
+    if pendentes:
+        sys.exit(1)
 
 
 if __name__ == "__main__":

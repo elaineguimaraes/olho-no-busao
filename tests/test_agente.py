@@ -296,16 +296,16 @@ def _msg(tipo=TIPO_TEXTO, texto_=None, lat=None, lon_=None, mid="wamid.1"):
                             botao_id=None, recebida_em=datetime.now(timezone.utc))
 
 
-def test_dispatcher_sem_chave_cai_no_menu_v0(configuracao, envios):
+def test_dispatcher_sem_chave_so_avisa_sem_fallback(configuracao, envios):
     configuracao(chave="")
     asyncio.run(dispatcher.tratar_mensagem(_msg(texto_="oi")))
-    assert [e[0] for e in envios] == ["texto", "botoes"] and dispatcher.AVISO_ANONIMATO in envios[0][2]
+    assert envios == [("texto", WA_ID, dispatcher.MSG_INDISPONIVEL)]
 
 
-def test_dispatcher_erro_na_api_cai_no_menu_v0(monkeypatch, envios):
+def test_dispatcher_erro_na_api_so_avisa_sem_fallback(monkeypatch, envios):
     monkeypatch.setattr(atendimento, "criar_cliente", lambda: ClienteFalso([RuntimeError("503")]))
     asyncio.run(dispatcher.tratar_mensagem(_msg(texto_="oi")))
-    assert [e[0] for e in envios] == ["texto", "botoes"]
+    assert envios == [("texto", WA_ID, dispatcher.MSG_INDISPONIVEL)]
 
 
 def test_dispatcher_com_agente_nao_passa_wa_id(monkeypatch, envios, caplog):

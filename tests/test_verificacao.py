@@ -49,23 +49,40 @@ def test_verifica_confirma_e_grava_os_dois_modelos(session, monkeypatch):
     assert "Registro(" not in chamadas[0]
 
 
-def test_fallback_sem_chave_e_registrado_como_regra(session, monkeypatch):
+IA_OK = '{"recomendacao": "inconclusiva", "confianca": 0.5, "justificativa": "Teste."}'
+TRIAR_OK = lambda den, a: V.triar(den, a, chamar=lambda s, m: IA_OK)  # noqa: E731
+
+
+def test_sem_chave_triagem_fica_pendente_sem_fallback(session, monkeypatch):
     monkeypatch.setattr(V, "get_settings", lambda: type("S", (), {"modelo_verificador": "m", "anthropic_api_key": ""})())
     d = _denuncia(session)
     gps = trilha("A1", [(-30, 1900, 20), (-10, 1990, 2), (10, 1995, 0), (30, 2010, 3), (45, 2150, 30)])
     v = S.verificar_denuncia(session, d.id, fonte_gps=lambda: (gps, REF), gtfs=gtfs(), modo_gps="aovivo")
     assert v.resultado_gps.value == "sem_evidencia"
-    assert v.modelo_triagem == "regra-fallback" and v.recomendacao.value == "improcedente"
+    assert v.modelo_triagem is None and v.recomendacao is None   # nada inventado por regra
+    assert session.get(Denuncia, d.id).status == StatusDenuncia.aguardando_decisao
+    refeitas, pendentes = S.refazer_triagens_pendentes(session, triar=TRIAR_OK)
+    assert (refeitas, pendentes) == (1, 0)
+    session.refresh(v)
+    assert v.modelo_triagem and v.recomendacao.value == "inconclusiva"
 
 
-def test_fallback_quando_ia_falha_ou_responde_fora_do_formato():
+def test_ia_falha_ou_fora_do_formato_devolve_none_depois_das_tentativas():
     a = Achado("confirmada", 0.8, "ok")
+    chamadas = []
 
     def quebra(s, m):
+        chamadas.append(1)
         raise TimeoutError
-    assert V.triar({}, a, chamar=quebra).modelo == "regra-fallback"
-    assert V.triar({}, a, chamar=lambda s, m: "não sei").modelo == "regra-fallback"
-    assert V.triar({}, a, chamar=lambda s, m: '{"recomendacao": "talvez", "confianca": 1}').modelo == "regra-fallback"
+    assert V.triar({}, a, chamar=quebra) is None and len(chamadas) == V.TENTATIVAS
+    assert V.triar({}, a, chamar=lambda s, m: "não sei") is None
+    assert V.triar({}, a, chamar=lambda s, m: '{"recomendacao": "talvez", "confianca": 1}') is None
+
+
+def test_nova_tentativa_quando_a_primeira_vem_fora_do_formato():
+    respostas = iter(["pensando...", '{"recomendacao": "procedente", "confianca": 0.7, "justificativa": "Ok."}'])
+    t = V.triar({}, Achado("confirmada", 0.8, "ok"), chamar=lambda s, m: next(respostas))
+    assert t is not None and t.recomendacao == "procedente"
 
 
 def test_travas_da_politica_dado_sujo_nunca_improcedente():
@@ -74,13 +91,12 @@ def test_travas_da_politica_dado_sujo_nunca_improcedente():
     assert t.recomendacao == "inconclusiva"
     t = V.triar({}, Achado("nao_verificavel", 1.0, "lotação"), chamar=lambda s, m: imp)
     assert t.recomendacao == "inconclusiva"
-    assert V.triagem_fallback(Achado("nao_verificavel", 1.0, "x")).recomendacao == "inconclusiva"
 
 
 def test_nao_verificavel_e_gps_indisponivel(session):
     d1 = _denuncia(session, tipo="lotacao")
     d2 = _denuncia(session, tipo="demora")
-    triar = lambda den, a: V.triagem_fallback(a)   # noqa: E731
+    triar = TRIAR_OK
     v1 = S.verificar_denuncia(session, d1.id, fonte_gps=lambda: ({}, REF), gtfs=gtfs(), triar=triar, modo_gps="aovivo")
     v2 = S.verificar_denuncia(session, d2.id, fonte_gps=lambda: ({}, REF), gtfs=gtfs(), triar=triar, modo_gps="aovivo")
     assert v1.resultado_gps.value == "nao_verificavel" and v1.recomendacao.value == "inconclusiva"
@@ -92,7 +108,7 @@ def test_regra_de_corte_na_verificacao(session):
     d = _denuncia(session)
     gps = trilha("A1", [(-20, 1800, 40), (0, 2000, 40), (15, 2160, 40)])
     v = S.verificar_denuncia(session, d.id, fonte_gps=lambda: (gps, Q - 40), gtfs=gtfs(), modo_gps="aovivo",
-                             triar=lambda den, a: V.triagem_fallback(a))
+                             triar=TRIAR_OK)
     assert v.resultado_gps.value == "inconclusiva"
 
 
@@ -101,7 +117,7 @@ def test_replay_desloca_o_horario_para_o_relogio_simulado(session):
     d = _denuncia(session, ocorrido_em=datetime.fromtimestamp(agora_real - 900, timezone.utc))
     gps = trilha("A1", [(-20, 1800, 40), (0, 2000, 40), (15, 2160, 40)])
     v = S.verificar_denuncia(session, d.id, fonte_gps=lambda: (gps, Q + 900), gtfs=gtfs(), modo_gps="replay",
-                             agora=agora_real, triar=lambda den, a: V.triagem_fallback(a))
+                             agora=agora_real, triar=TRIAR_OK)
     assert v.resultado_gps.value == "confirmada" and v.evidencia.startswith("[replay")
 
 

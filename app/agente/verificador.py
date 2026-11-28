@@ -3,8 +3,9 @@
 É um modelo DIFERENTE do detector, que é por regras (regras-gps-v1). Ele lê só a evidência já calculada
 pelas regras (nunca o GPS bruto) e devolve recomendação, confiança e justificativa curta.
 
-Sem ANTHROPIC_API_KEY, ou se a chamada falhar ou vier fora do formato, a recomendação é derivada do
-resultado do GPS e gravada com modelo_triagem="regra-fallback", para ninguém confundir com a IA.
+Sem fallback: toda recomendação gravada vem do modelo. Sem ANTHROPIC_API_KEY, ou se as TENTATIVAS
+falharem (rede ou resposta fora do formato), `triar` devolve None e a verificação fica sem recomendação
+("triagem pendente" no portal). `scripts/importar_alertas.py` refaz as pendentes.
 """
 from __future__ import annotations
 
@@ -19,7 +20,8 @@ from app.motor.regras import Achado
 
 log = logging.getLogger("verificador")
 
-MODELO_FALLBACK = "regra-fallback"
+TENTATIVAS = 3
+MAX_TOKENS = 2000  # o modelo pode raciocinar antes do JSON; 300 cortava a resposta
 RECOMENDACOES = {"procedente", "improcedente", "inconclusiva"}
 
 POLITICA = """Você faz a triagem de denúncias anônimas de ônibus do Rio para a fiscalização da SMTR.
@@ -42,22 +44,6 @@ class Triagem:
     confianca: float
     justificativa: str
     modelo: str
-
-
-def triagem_fallback(achado: Achado, motivo: str = "sem chave da IA") -> Triagem:
-    """Recomendação derivada só do resultado do GPS (registrada como regra-fallback, não como IA)."""
-    r = achado.resultado
-    if r == "confirmada":
-        return Triagem("procedente", round(achado.confianca, 2),
-                       f"Derivada do GPS ({motivo}): o detector confirmou o relato.", MODELO_FALLBACK)
-    if r == "sem_evidencia":
-        return Triagem("improcedente", round(achado.confianca, 2),
-                       f"Derivada do GPS ({motivo}): o GPS contradiz o relato.", MODELO_FALLBACK)
-    if r == "nao_verificavel":
-        return Triagem("inconclusiva", 0.5, f"Derivada do GPS ({motivo}): o GPS não mede este tipo de relato; "
-                       "cabe ao servidor avaliar o relato.", MODELO_FALLBACK)
-    return Triagem("inconclusiva", round(min(achado.confianca, 0.5), 2),
-                   f"Derivada do GPS ({motivo}): dados insuficientes para confirmar ou descartar.", MODELO_FALLBACK)
 
 
 def _mensagem(denuncia: dict, achado: Achado) -> str:
@@ -97,13 +83,13 @@ def _chamar_claude(sistema: str, mensagem: str) -> str:
 
     cfg = get_settings()
     cliente = anthropic.Anthropic(api_key=cfg.anthropic_api_key, timeout=30, max_retries=1)
-    resp = cliente.messages.create(model=cfg.modelo_verificador, max_tokens=300, system=sistema,
+    resp = cliente.messages.create(model=cfg.modelo_verificador, max_tokens=MAX_TOKENS, system=sistema,
                                    messages=[{"role": "user", "content": mensagem}])
     return "".join(b.text for b in resp.content if getattr(b, "type", "") == "text")
 
 
-def triar(denuncia: dict, achado: Achado, chamar: Callable[[str, str], str] | None = None) -> Triagem:
-    """Triagem de uma denúncia. Nunca levanta exceção: em qualquer falha usa o fallback por regra.
+def triar(denuncia: dict, achado: Achado, chamar: Callable[[str, str], str] | None = None) -> Optional[Triagem]:
+    """Triagem de uma denúncia pelo modelo. Nunca levanta exceção; None se o modelo não respondeu no formato.
 
     denuncia: dict com tipo, servico, id_veiculo, stop_name, ocorrido_em (ISO) e descricao (sem dado pessoal).
     chamar: função (sistema, mensagem) -> texto; nos testes, um falso. Padrão: Claude com MODELO_VERIFICADOR.
@@ -111,15 +97,18 @@ def triar(denuncia: dict, achado: Achado, chamar: Callable[[str, str], str] | No
     cfg = get_settings()
     if chamar is None:
         if not cfg.anthropic_api_key:
-            return triagem_fallback(achado)
+            log.error("Verificador: sem ANTHROPIC_API_KEY; triagem fica pendente")
+            return None
         chamar = _chamar_claude
-    try:
-        texto = chamar(POLITICA, _mensagem(denuncia, achado))
-    except Exception as e:  # noqa: BLE001
-        log.warning("Verificador: falha na chamada ao modelo (%s); usando fallback", type(e).__name__)
-        return triagem_fallback(achado, "falha na IA")
-    lido = interpretar(texto, achado)
-    if lido is None:
-        log.warning("Verificador: resposta fora do formato; usando fallback")
-        return triagem_fallback(achado, "resposta da IA fora do formato")
-    return Triagem(*lido, modelo=cfg.modelo_verificador)
+    mensagem = _mensagem(denuncia, achado)
+    for tentativa in range(1, TENTATIVAS + 1):
+        try:
+            lido = interpretar(chamar(POLITICA, mensagem), achado)
+        except Exception as e:  # noqa: BLE001
+            log.warning("Verificador: falha na chamada (%s), tentativa %d/%d", type(e).__name__, tentativa, TENTATIVAS)
+            continue
+        if lido is not None:
+            return Triagem(*lido, modelo=cfg.modelo_verificador)
+        log.warning("Verificador: resposta fora do formato, tentativa %d/%d", tentativa, TENTATIVAS)
+    log.error("Verificador: sem resposta válida após %d tentativas; triagem fica pendente", TENTATIVAS)
+    return None

@@ -4,7 +4,7 @@
   e devolve (respostas em texto, histórico novo). O histórico vive só em memória (sessão), cortado
   nas últimas ~MAX_HISTORICO mensagens. Nada da conversa vai para o banco; só a denúncia confirmada.
 - O wa_id nunca entra aqui: o agente só vê o texto da conversa.
-- Sem ANTHROPIC_API_KEY ou com erro na API, levanta `AgenteIndisponivel`; quem chama cai no menu v0.
+- Sem ANTHROPIC_API_KEY ou com erro na API, levanta `AgenteIndisponivel`; quem chama só avisa o cidadão (sem fallback).
 """
 from __future__ import annotations
 
@@ -105,7 +105,7 @@ def responder(historico: list[dict], entrada: str, canal: str = "whatsapp", clie
         try:
             r = cliente.messages.create(model=s.modelo_atendimento, max_tokens=MAX_TOKENS, system=_sistema(),
                                         tools=ferramentas.DEFINICOES, messages=msgs)
-        except Exception as e:  # rede, chave inválida, limite: o chamador cai no v0
+        except Exception as e:  # rede, chave inválida, limite: o chamador avisa o cidadão
             logger.warning("erro na API da Anthropic: %s", type(e).__name__)
             raise AgenteIndisponivel(type(e).__name__) from e
         blocos = [_bloco(b) for b in r.content]
