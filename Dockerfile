@@ -1,5 +1,5 @@
 # Imagem única (para painéis que buildam um Dockerfile): portal + API + webhook num container, porta 8000.
-# O HTTPS fica com o proxy do painel. Alternativa com Caddy próprio: docker-compose.yml + infra/.
+# O HTTPS fica com o proxy do painel (Easypanel). Ver docs/DEPLOY.md.
 
 # 1. Portal (React)
 FROM node:22-alpine AS portal

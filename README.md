@@ -133,7 +133,7 @@ Cidadão ── WhatsApp (Meta Cloud API) ──► /webhook/meta ──┐
 
 - **Backend:** FastAPI + SQLModel (SQLite local ou Postgres), 1 worker de propósito: a sessão do WhatsApp vive só em memória.
 - **Portal:** React + Vite + TypeScript + Tailwind + TanStack Query + Recharts, servido pelo mesmo container.
-- **Deploy:** Dockerfile único na raiz (portal + API na porta 8000, dataset da SMTR baixado no build, calibração em cerca de 2 s na subida) ou docker compose + Caddy. Ver [`docs/DEPLOY.md`](docs/DEPLOY.md).
+- **Deploy:** Dockerfile único na raiz (portal + API na porta 8000, dataset da SMTR baixado no build, calibração em cerca de 2 s na subida), no Easypanel, com Supabase (Postgres e Auth). Ver [`docs/DEPLOY.md`](docs/DEPLOY.md).
 - **Contrato da API:** [`docs/API.md`](docs/API.md). Swagger em `/docs`.
 
 ## Fluxo agêntico e decisão humana

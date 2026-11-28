@@ -10,7 +10,7 @@ Hackathon de hoje (28/11/2026), Trilha Prefeitura do Rio. **Envio: 17h30.** O ci
 | `docs/API.md` | **Contrato** entre o backend e o portal. A fonte da verdade dos campos |
 | `docs/PORTAL.md` | Especificação das telas do portal |
 | `docs/WHATSAPP.md` | Integração com a Meta Cloud API |
-| `docs/DEPLOY.md` | Infraestrutura na VPS |
+| `docs/DEPLOY.md` | Deploy no Easypanel com Supabase |
 | `docs/REGRAS.md` | Checklist das regras do hackathon (o que desclassifica) |
 | `data/builders-day-rio/` | Dataset oficial da SMTR (fora do git). Copie de lá ou clone `github.com/jucmaluco/builders-day-rio` |
 
@@ -23,7 +23,7 @@ Hackathon de hoje (28/11/2026), Trilha Prefeitura do Rio. **Envio: 17h30.** O ci
 | `app/motor/` | GTFS, GPS ao vivo, previsão de chegada, CSVs obrigatórios | Pessoa 3 |
 | `app/servicos/`, `app/api/`, `app/schemas.py`, `app/models.py` | Regra de negócio, API REST do portal, modelo de dados | Pessoa 3 / Pessoa 4 (combinar) |
 | `portal/` | Portal React (ver `docs/PORTAL.md`) | Pessoa 2 |
-| `infra/` | Docker, Caddy, deploy na VPS | Elaine |
+| `Dockerfile` | Imagem única (portal + API) para o Easypanel | Elaine |
 | `docs/apresentacao/` | Material do pitch (agente `apresentador`) | Pessoa 4 |
 
 Troque "Pessoa N" pelos nomes. **Mexer na pasta de outra pessoa:** avise antes no grupo.
