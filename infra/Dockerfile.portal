@@ -5,6 +5,12 @@ RUN npm ci
 COPY portal ./
 # Em produção o portal chama a API no mesmo domínio (/api/...), então VITE_API_URL fica vazio.
 ENV VITE_API_URL=""
+# Supabase Auth (login dos servidores) e WhatsApp do atendente: públicos, embutidos no JS no build.
+# No painel, cadastre como variáveis de build (build args) com os mesmos nomes.
+ARG VITE_SUPABASE_URL=""
+ARG VITE_SUPABASE_ANON_KEY=""
+ARG VITE_WHATSAPP_NUMERO=""
+ENV VITE_SUPABASE_URL=$VITE_SUPABASE_URL VITE_SUPABASE_ANON_KEY=$VITE_SUPABASE_ANON_KEY VITE_WHATSAPP_NUMERO=$VITE_WHATSAPP_NUMERO
 RUN npm run build
 
 FROM caddy:2-alpine

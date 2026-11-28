@@ -19,7 +19,7 @@ Fonte dos dados de mobilidade: **SMTR, Prefeitura do Rio de Janeiro**.
 
 1. Abra **[PREENCHER: https://.../chat]**, toque em "Quando chega meu ônibus?" e depois em "Enviar minha localização". O atendente mostra o ponto mais perto, as linhas e quando chega o próximo ônibus.
 2. No mesmo chat, escreva "O 629 passou direto no meu ponto agora", responda o que ele perguntar, confirme e anote o protocolo (`FO-XXXXXX`).
-3. Abra o portal **[PREENCHER: https://...]**, vá em **Denúncias**, procure o seu protocolo e veja o que o GPS achou, a recomendação da IA e o botão de decisão.
+3. Abra **[PREENCHER: https://.../login]**, entre com o usuário de servidor que enviamos, vá em **Denúncias**, procure o seu protocolo e veja o que o GPS achou, a recomendação da IA e o botão de decisão.
 
 O passo a passo completo está em [Como testar](#como-testar-jurado).
 
@@ -86,16 +86,16 @@ Mande "oi" para **[PREENCHER: número]**. A primeira resposta avisa: "Sua denún
 
 ### Portal do servidor
 
-Abra **[PREENCHER: https://...]**. O portal é da Prefeitura: **ao abrir, ele pede o token do servidor e o seu nome** (token [PREENCHER: enviado aos jurados por canal privado]). O chat do cidadão (`/chat`) e o WhatsApp não pedem login. Nenhum dado de denúncia sai da API sem o token.
+Abra **[PREENCHER: https://.../login]** e entre com **e-mail e senha de servidor** ([PREENCHER: usuário enviado aos jurados por canal privado]). O login é pelo **Supabase Auth**; os usuários são criados só no painel do Supabase (não há cadastro aberto). A área do servidor fica em `/portal`; a página inicial (`/`), a consulta de protocolo (`/consulta`), o chat (`/chat`) e o WhatsApp são públicos e não pedem login. Nenhum dado de denúncia sai da API sem a sessão do servidor.
 
-1. **Painel** (página inicial): denúncias por tipo, horário e situação, e ranking de linhas e ônibus. O filtro **"Incluir dados de demonstração"** vem ligado; desligue para ver só dados reais.
+1. **Painel** (`/portal`): denúncias por tipo, horário e situação, e ranking de linhas e ônibus. O filtro **"Incluir dados de demonstração"** vem ligado; desligue para ver só dados reais.
 2. **Denúncias** (lista): procure o protocolo que você gerou. Use o filtro de **origem** para ver também os **alertas do GPS** (protocolo `ev-NNNN`, selo "Alerta do GPS").
-3. **Detalhe:** veja o resultado do GPS, a evidência, a confiança, a recomendação da IA e a justificativa. Clique em **Aceitar**, **Rejeitar** ou **Ajustar**. A decisão fica registrada com o nome informado ao entrar e o horário.
+3. **Detalhe:** veja o resultado do GPS, a evidência, a confiança, a recomendação da IA e a justificativa. Clique em **Aceitar**, **Rejeitar** ou **Ajustar**. A decisão fica registrada em nome do servidor logado (nome ou e-mail do usuário no Supabase) e com o horário.
 4. Denúncias com o selo **Demonstração** vêm do `app/seed.py` (exemplos para o portal não ficar vazio). Não são reais e nunca entram nos CSVs.
 
 ### Exportação
 
-No **Painel**, use os botões **Baixar eventos.csv** e **Baixar decisões.csv** (a API exige o token, então abrir `/api/exportar/*.csv` direto no navegador dá 401):
+No **Painel**, use os botões **Baixar eventos.csv** e **Baixar decisões.csv** (a API exige a sessão do servidor, então abrir `/api/exportar/*.csv` direto no navegador dá 401):
 
 - `eventos.csv`: denúncias verificadas e alertas triados, no formato de `referencias/modelo-eventos.csv`.
 - `decisoes.csv`: decisões humanas registradas, no formato de `referencias/modelo-decisoes.csv`.
@@ -282,6 +282,6 @@ Todo o código foi escrito no dia com o **Claude Code**, com agentes do reposit�
 ## O que veio pronto
 
 - **Dados e scripts da organização** (`data/builders-day-rio/`, SMTR, Prefeitura do Rio de Janeiro): GPS histórico, chegadas observadas, GTFS, casos principal e adicional, exemplos, modelos de CSV e os scripts `avaliar_previsao.py`, `baseline_previsao.py`, `chegadas_observadas.py`, `baixar_gps.py` e `exemplo_juncao.py`.
-- **Bibliotecas:** FastAPI, Uvicorn, SQLModel, httpx, pydantic-settings, Anthropic SDK, NumPy, psycopg; React, Vite, TypeScript, Tailwind, Recharts, TanStack Query, React Router.
-- **Serviços:** Meta WhatsApp Cloud API, API da Anthropic (Claude), API pública de GPS da SMTR.
+- **Bibliotecas:** FastAPI, Uvicorn, SQLModel, httpx, pydantic-settings, Anthropic SDK, NumPy, psycopg; React, Vite, TypeScript, Tailwind, Recharts, TanStack Query, React Router, supabase-js.
+- **Serviços:** Meta WhatsApp Cloud API, API da Anthropic (Claude), API pública de GPS da SMTR, Supabase (Postgres e Auth para o login dos servidores).
 - **Todo o resto** (motor, regras, agentes, API, portal, infra e documentação) foi escrito no dia, **a partir das 10h de 28/11/2026**, com a ajuda do Claude Code. O histórico de commits mostra a evolução.
