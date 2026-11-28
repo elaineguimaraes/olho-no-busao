@@ -12,14 +12,14 @@ from sqlmodel import Session
 
 from app.config import Settings, get_settings
 from app.db import get_session
-from app.models import Origem, ResultadoGPS, StatusDenuncia, TipoDenuncia
+from app.models import Origem, ResultadoGPS, StatusDenuncia, StatusFiscalizacao, TipoDenuncia
 from app.schemas import (
-    DecisaoEntrada, DenunciaCriada, DenunciaDetalhe, DenunciaEntrada, PaginaDenuncias, PainelResumo, PontoMapa,
+    AcaoFiscalizacaoSaida, DecisaoEntrada, FiscalizacaoEntrada, DenunciaCriada, DenunciaDetalhe, DenunciaEntrada, PaginaDenuncias, PainelResumo, PontoMapa,
     ProtocoloPublico, RankingLinha, RankingVeiculo,
 )
 from app.servicos import denuncias as srv
 from app.servicos import supabase_auth
-from app.servicos import exportar, painel
+from app.servicos import exportar, fiscalizacao, painel
 from app.servicos.denuncias import POR_PAGINA_MAX, Filtros
 from app.servicos.tempo import para_utc
 
@@ -114,6 +114,24 @@ def andamento_protocolo(protocolo: str, session: Session = Depends(get_session))
     if den is None or den.origem == Origem.gps or den.demonstracao:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Protocolo não encontrado")
     return den
+
+
+# ---------- fiscalização em campo ----------
+
+@router.get("/fiscalizacao", response_model=list[AcaoFiscalizacaoSaida], dependencies=[Depends(exigir_token)])
+def listar_fiscalizacao(status: list[StatusFiscalizacao] = Query(default=[]), servico: Optional[str] = None,
+                        demonstracao: Optional[bool] = None, session: Session = Depends(get_session)):
+    return fiscalizacao.listar(session, status, servico, demonstracao)
+
+
+@router.post("/fiscalizacao/{protocolo}", response_model=AcaoFiscalizacaoSaida)
+def atualizar_fiscalizacao(protocolo: str, entrada: FiscalizacaoEntrada, session: Session = Depends(get_session),
+                           operador_logado: Optional[str] = Depends(exigir_token)):
+    # Servidor logado pelo Supabase vira o responsável; com o token estático, mantém o atual.
+    acao = fiscalizacao.atualizar(session, protocolo, entrada, operador_logado)
+    if acao is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Ação de fiscalização não encontrada")
+    return acao
 
 
 # ---------- painel ----------

@@ -123,3 +123,20 @@ class Decisao(SQLModel, table=True):
     operador: str  # nome do servidor (da equipe, na demo), nunca do cidadão
     observacao: str = ""
     decidido_em: datetime = Field(default_factory=agora_utc)
+
+
+class StatusFiscalizacao(str, Enum):
+    pendente = "pendente"  # denúncia procedente, aguardando a equipe de campo
+    em_campo = "em_campo"  # SMTR abordando a empresa/consórcio
+    concluida = "concluida"
+
+
+class AcaoFiscalizacao(SQLModel, table=True):
+    """Ação de fiscalização em campo aberta quando a denúncia é decidida procedente (uma por denúncia)."""
+    id: Optional[int] = Field(default=None, primary_key=True)
+    denuncia_id: int = Field(foreign_key="denuncia.id", unique=True, index=True)
+    status: StatusFiscalizacao = Field(default=StatusFiscalizacao.pendente, index=True)
+    criada_em: datetime = Field(default_factory=agora_utc)
+    atualizada_em: datetime = Field(default_factory=agora_utc)
+    responsavel: str = ""  # servidor da Prefeitura, nunca o cidadão
+    observacao: str = ""

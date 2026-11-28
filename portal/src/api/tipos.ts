@@ -51,6 +51,22 @@ export type Origem = (typeof ORIGENS)[number]
 export const RESULTADOS_FINAIS = ['procedente', 'improcedente', 'arquivada'] as const
 export type ResultadoFinal = (typeof RESULTADOS_FINAIS)[number]
 
+/** Etapa da ação de fiscalização em campo (criada quando a denúncia é decidida procedente). */
+export const STATUS_FISCALIZACAO = ['pendente', 'em_campo', 'concluida'] as const
+export type StatusFiscalizacao = (typeof STATUS_FISCALIZACAO)[number]
+
+/**
+ * Etapas da tela (agrupam os status do banco). "recebida", "verificando" e "aguardando_decisao" são, para o servidor,
+ * a mesma coisa: ainda falta decidir.
+ */
+export const ETAPAS = {
+  a_decidir: ['recebida', 'verificando', 'aguardando_decisao'],
+  procedente: ['procedente'],
+  improcedente: ['improcedente'],
+  arquivada: ['arquivada'],
+} as const satisfies Record<string, readonly Status[]>
+export type Etapa = keyof typeof ETAPAS
+
 export const ORDENS = ['criada_em', '-criada_em', 'ocorrido_em', '-ocorrido_em'] as const
 export type Ordem = (typeof ORDENS)[number]
 
@@ -105,6 +121,42 @@ export interface DenunciaDetalhe extends DenunciaResumo {
   verificacoes: Verificacao[]
   /** Ordem cronológica. A decisão vigente é a última. */
   decisoes: Decisao[]
+  /** Ação de fiscalização em campo; existe quando a denúncia foi decidida procedente. */
+  fiscalizacao: FiscalizacaoResumo | null
+}
+
+export interface FiscalizacaoResumo {
+  status: StatusFiscalizacao
+  /** servidor da Prefeitura, nunca o cidadão */
+  responsavel: string
+  observacao: string
+  criada_em: string
+  atualizada_em: string
+}
+
+/** Item de GET /api/fiscalizacao. */
+export interface AcaoFiscalizacao extends FiscalizacaoResumo {
+  protocolo: string
+  servico: string
+  id_veiculo: string | null
+  tipo: Tipo
+  ocorrido_em: string
+  stop_name: string | null
+  resultado_gps: ResultadoGps | null
+  demonstracao: boolean
+  origem: Origem
+}
+
+/** Corpo de POST /api/fiscalizacao/{protocolo} */
+export interface AtualizacaoFiscalizacao {
+  status: StatusFiscalizacao
+  observacao: string
+}
+
+export interface FiltrosFiscalizacao {
+  status?: StatusFiscalizacao[]
+  servico?: string
+  demonstracao?: boolean
 }
 
 export interface PaginaDenuncias {

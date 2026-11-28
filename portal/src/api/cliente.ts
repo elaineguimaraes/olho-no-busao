@@ -1,7 +1,10 @@
 // ÚNICO ponto de acesso à API. Nenhuma tela chama fetch diretamente.
 import { tokenDaSessao } from '../lib/supabase'
 import type {
+  AcaoFiscalizacao,
+  AtualizacaoFiscalizacao,
   CorpoErro,
+  FiltrosFiscalizacao,
   DenunciaDetalhe,
   FiltrosDenuncias,
   FiltrosMapa,
@@ -141,6 +144,20 @@ export function obterDenuncia(protocolo: string, signal?: AbortSignal): Promise<
 /** POST /api/denuncias/{protocolo}/decisao. Requer login; o operador gravado é o servidor logado. */
 export function decidir(protocolo: string, corpo: NovaDecisao): Promise<DenunciaDetalhe> {
   return requisitar(`/api/denuncias/${encodeURIComponent(protocolo)}/decisao`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(corpo),
+  })
+}
+
+/** GET /api/fiscalizacao: ações de fiscalização em campo (denúncias procedentes). */
+export function listarFiscalizacao(filtros: FiltrosFiscalizacao = {}, signal?: AbortSignal): Promise<AcaoFiscalizacao[]> {
+  return requisitar('/api/fiscalizacao', { params: filtros, signal })
+}
+
+/** POST /api/fiscalizacao/{protocolo}: muda a etapa (pendente, em campo, concluída) e a observação. */
+export function atualizarFiscalizacao(protocolo: string, corpo: AtualizacaoFiscalizacao): Promise<AcaoFiscalizacao> {
+  return requisitar(`/api/fiscalizacao/${encodeURIComponent(protocolo)}`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(corpo),

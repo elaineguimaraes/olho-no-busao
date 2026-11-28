@@ -7,7 +7,7 @@ from sqlalchemy import func, or_
 from sqlmodel import Session, select
 
 from app.models import (
-    Decisao, Denuncia, Origem, ResultadoGPS, StatusDenuncia, TipoDenuncia, Verificacao, novo_protocolo,
+    AcaoFiscalizacao, Decisao, Denuncia, Origem, ResultadoGPS, StatusDenuncia, TipoDenuncia, Verificacao, novo_protocolo,
 )
 from app.schemas import (
     DecisaoEntrada, DenunciaDetalhe, DenunciaEntrada, DenunciaResumo, PaginaDenuncias, PontoMapa,
@@ -140,23 +140,36 @@ def _detalhe(session: Session, den: Denuncia) -> DenunciaDetalhe:
         select(Decisao).where(Decisao.denuncia_id == den.id).order_by(Decisao.decidido_em, Decisao.id)
     ).all()
     ultima = verificacoes[-1] if verificacoes else None
+    acao = None
+    if den.status == StatusDenuncia.procedente:  # ação de denúncia que deixou de ser procedente não aparece
+        acao = session.exec(select(AcaoFiscalizacao).where(AcaoFiscalizacao.denuncia_id == den.id)).first()
     return DenunciaDetalhe.model_validate({
         **den.model_dump(),
         "resultado_gps": ultima.resultado_gps if ultima else None,
         "recomendacao": ultima.recomendacao if ultima else None,
         "verificacoes": [v.model_dump() for v in verificacoes],
         "decisoes": [d.model_dump() for d in decisoes],
+        "fiscalizacao": acao.model_dump() if acao else None,
     })
 
 
 def decidir(session: Session, protocolo: str, entrada: DecisaoEntrada) -> Optional[DenunciaDetalhe]:
-    """Grava uma nova Decisao (sem apagar as anteriores: trilha de auditoria) e atualiza o status."""
+    """Grava uma nova Decisao (sem apagar as anteriores: trilha de auditoria) e atualiza o status.
+
+    Procedente abre a ação de fiscalização em campo (pendente), uma só por denúncia. Outra decisão não apaga a
+    ação: ela só deixa de aparecer enquanto a denúncia não for procedente.
+    """
     den = buscar(session, protocolo)
     if den is None:
         return None
     resultado = StatusDenuncia(entrada.resultado_final)
+    agora = agora_utc_naive()
     session.add(Decisao(denuncia_id=den.id, decisao_humana=entrada.decisao_humana, resultado_final=resultado,
-                        operador=entrada.operador, observacao=entrada.observacao, decidido_em=agora_utc_naive()))
+                        operador=entrada.operador, observacao=entrada.observacao, decidido_em=agora))
+    if resultado == StatusDenuncia.procedente and session.exec(
+            select(AcaoFiscalizacao.id).where(AcaoFiscalizacao.denuncia_id == den.id)).first() is None:
+        session.add(AcaoFiscalizacao(denuncia_id=den.id, criada_em=agora, atualizada_em=agora,
+                                     responsavel=entrada.operador))
     den.status = resultado
     session.add(den)
     session.commit()

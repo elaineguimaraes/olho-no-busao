@@ -31,7 +31,7 @@
 ### P0: obrigatórias para a demo
 
 **1. Painel (`/`)**
-- **Cartões:** total de denúncias, últimas 24 horas, aguardando decisão e concordância IA × servidor (em %, ou "sem decisões ainda").
+- **Cartões:** total de denúncias, últimas 24 horas, a decidir e concordância IA × servidor (em %, ou "sem decisões ainda").
 - **Gráficos:**
   - denúncias por tipo (barras horizontais);
   - por hora do dia (barras, de 0 a 23 h);
@@ -41,27 +41,29 @@
 - **Endpoints:** `/api/painel/resumo`, `/api/painel/ranking/linhas`, `/api/painel/ranking/veiculos`.
 
 **2. Lista de denúncias (`/denuncias`)**
-- **Filtros:** linha, número do ônibus, tipo (múltiplo), status (múltiplo), resultado do GPS (múltiplo), período e busca livre. Os filtros ficam na URL (query string), para o link ser compartilhável e para o ranking poder abrir a lista filtrada.
+- **Etapas em abas:** A decidir (`recebida` + `verificando` + `aguardando_decisao`, que para o servidor são a mesma coisa), Procedentes, Improcedentes, Arquivadas e Todas.
+- **Filtros numa linha só:** linha, ônibus, tipo, resultado do GPS, origem, período (24 h, 7 dias, 30 dias) e busca. Seleções aplicam na hora; texto com Enter ou ao sair do campo. Os filtros ficam na URL (query string), para o link ser compartilhável e para o ranking poder abrir a lista filtrada.
 - **Tabela:**
   - colunas: protocolo, quando ocorreu, linha, ônibus, tipo, ponto, selo do GPS, recomendação da IA, status, selo de demonstração;
   - ordenação por data;
   - paginação de 50 em 50;
   - clicar na linha abre o detalhe.
-- **Atalho** "Aguardando decisão" no topo, que é a fila de trabalho do servidor.
 - **Endpoint:** `/api/denuncias`.
 
 **3. Detalhe da denúncia (`/denuncias/:protocolo`)**
 - **Relato:** tipo, descrição, linha, ônibus, ponto, quando ocorreu, quando foi recebida, canal.
-- **Verificação pelo GPS:** selo, evidência (texto legível), confiança do detector e o modelo usado (`modelo_detector`).
-- **Recomendação do agente:** recomendação, confiança, justificativa e o modelo (`modelo_triagem`).
+- **Verificação pelo GPS:** selo, evidência (texto legível), confiança do detector. O modelo fica gravado (CSV e API), mas não aparece na tela.
+- **Recomendação do agente:** recomendação, confiança e justificativa.
 - **Histórico de decisões** (trilha de auditoria): quem, quando, decisão, resultado e observação.
-- **Ação do servidor:**
-  - três botões: **Aceitar recomendação** (envia `decisao_humana=aceitou` e `resultado_final` igual à recomendação), **Rejeitar** (escolhe o resultado contrário) e **Ajustar** (escolhe `procedente`, `improcedente` ou `arquivada` e escreve uma observação);
-  - se a recomendação for `inconclusiva` ou ainda não houver verificação, **Aceitar** e **Rejeitar** ficam desabilitados, com a explicação "O agente não conseguiu concluir; decida pelo Ajustar". Só **Ajustar** fica ativo (`decisao_humana=ajustou`), com observação obrigatória;
-  - um campo "Seu nome (servidor)", lembrado no `localStorage`;
-  - se não houver token, pedir o token num modal e guardar no `localStorage`;
-  - depois de decidir, a tela atualiza com a nova decisão no histórico e o novo status.
+- **Ação do servidor:** três botões diretos, **Procedente** (vira ação de fiscalização), **Improcedente** e **Arquivar**, com a recomendação do agente marcada. Observação opcional. O portal calcula `decisao_humana` comparando com a recomendação: igual = `aceitou`, o oposto (procedente ↔ improcedente) = `rejeitou`, o resto = `ajustou`. O operador é o servidor logado.
+- **Fiscalização em campo:** quando procedente, cartão com a etapa (pendente, em campo, concluída), o registro da equipe e os botões para avançar.
 - **Endpoints:** `GET /api/denuncias/{protocolo}` e `POST /api/denuncias/{protocolo}/decisao`.
+
+**4. Fiscalização em campo (`/portal/fiscalizacao`)**
+- Toda denúncia decidida procedente vira uma ação para a equipe de campo abordar a empresa.
+- Abas: Pendente, Em campo, Concluída e Todas, com contagem. Ações agrupadas por linha (a com mais ações primeiro).
+- Cada ação: protocolo (abre o detalhe), selos, tipo, ônibus, ponto, quando ocorreu, registro da equipe e botões para mudar de etapa.
+- **Endpoints:** `GET /api/fiscalizacao` e `POST /api/fiscalizacao/{protocolo}`.
 
 ### P1: se der tempo
 

@@ -10,7 +10,7 @@ Fonte da verdade entre o backend e o portal. **Mudou um campo? Atualize este arq
 
 ## Autenticação
 
-- **Todas as rotas do portal** (leituras de denúncias, painel, mapa, exportação e a decisão) exigem `Authorization: Bearer <token>`. Nenhum dado de denúncia sai sem token. O token aceito é:
+- **Todas as rotas do portal** (leituras de denúncias, painel, mapa, exportação, a decisão e a fiscalização) exigem `Authorization: Bearer <token>`. Nenhum dado de denúncia sai sem token. O token aceito é:
   - o **`access_token` do Supabase Auth** do servidor logado no portal (e-mail e senha em `/login`, via `supabase-js`). O backend confere o token em `GET {SUPABASE_URL}/auth/v1/user` (com a chave anon) e guarda o resultado por 60 s em memória, indexado pelo hash do token. Usuários são criados só no painel do Supabase: não há cadastro pela API. O jurado recebe um usuário por canal privado;
   - o `PORTAL_ADMIN_TOKEN` estático, só para scripts e testes.
 - Token ausente, inválido, expirado ou Supabase fora do ar: `401`.
@@ -28,6 +28,7 @@ Fonte da verdade entre o backend e o portal. **Mudou um campo? Atualize este arq
 | `decisao_humana` | `aceitou`, `rejeitou`, `ajustou` |
 | `canal` | `whatsapp`, `web`, `gps` (`gps` só em alertas do GPS) |
 | `origem` | `cidadao` (denúncia anônima), `gps` (alerta do detector proativo) |
+| `status_fiscalizacao` | `pendente`, `em_campo`, `concluida` (status da ação de fiscalização em campo) |
 
 Rótulos em português para a tela ficam no portal (ex.: `passou_direto` → "Não parou no ponto").
 
@@ -88,11 +89,45 @@ Todos os campos de `DenunciaResumo`, mais:
       "observacao": "",
       "decidido_em": "2026-11-28T14:10:02Z"
     }
-  ]
+  ],
+  "fiscalizacao": {
+    "status": "pendente",
+    "responsavel": "Ana (SMTR)",
+    "observacao": "",
+    "criada_em": "2026-11-28T14:10:02Z",
+    "atualizada_em": "2026-11-28T14:10:02Z"
+  }
 }
 ```
 
 `verificacoes` e `decisoes` vêm em ordem cronológica. A decisão vigente é a última.
+
+`fiscalizacao` é a ação de fiscalização em campo (`status` em `status_fiscalizacao`). Vem `null` se não houver ação ou se a denúncia não estiver `procedente` no momento.
+
+### `AcaoFiscalizacao`
+
+Item de `GET /api/fiscalizacao`. Dados da ação e da denúncia; nada do cidadão (`responsavel` é o servidor da Prefeitura).
+
+```json
+{
+  "protocolo": "FO-7K3P9Q",
+  "status": "em_campo",
+  "responsavel": "Ana (SMTR)",
+  "observacao": "Notificação enviada ao consórcio.",
+  "criada_em": "2026-11-28T14:10:02Z",
+  "atualizada_em": "2026-11-28T15:02:40Z",
+  "servico": "483",
+  "id_veiculo": "B31003",
+  "tipo": "passou_direto",
+  "ocorrido_em": "2026-11-28T13:51:00Z",
+  "stop_name": "Rua Visconde de Ouro Preto",
+  "resultado_gps": "confirmada",
+  "demonstracao": false,
+  "origem": "cidadao"
+}
+```
+
+`resultado_gps` é o da verificação mais recente (`null` se não houver).
 
 ## Endpoints do portal
 
@@ -133,7 +168,33 @@ Corpo:
 - `resultado_final` aceita `procedente`, `improcedente` ou `arquivada`.
 - Com o token do Supabase, o `operador` gravado é o servidor logado (`user_metadata.nome` ou o e-mail), não o do corpo. Com o token estático, vale o `operador` do corpo.
 - Grava uma nova `Decisao`, sem apagar as anteriores (trilha de auditoria), e atualiza o `status` da denúncia para `resultado_final`.
+- `procedente` abre a ação de fiscalização em campo (`pendente`, `responsavel` = operador da decisão), uma só por denúncia: decidir procedente de novo não duplica. Outra decisão não apaga a ação; ela só some da lista e do detalhe enquanto a denúncia não estiver `procedente`.
 - Resposta: `DenunciaDetalhe` atualizado.
+
+### `GET /api/fiscalizacao` (requer token)
+
+Ações de fiscalização em campo das denúncias com `status` `procedente`. Filtros opcionais e combináveis:
+
+| Parâmetro | Exemplo | Observação |
+| --- | --- | --- |
+| `status` | `pendente` | `status_fiscalizacao`; pode repetir |
+| `servico` | `483` | exato |
+| `demonstracao` | `false` | omitido = todas |
+
+Resposta: `[AcaoFiscalizacao]`, ordenada por `servico` e depois `criada_em` (mais recente primeiro), no máximo 500. Valor fora da enumeração devolve 422.
+
+### `POST /api/fiscalizacao/{protocolo}` (requer token)
+
+Corpo:
+
+```json
+{ "status": "em_campo", "observacao": "Notificação enviada ao consórcio." }
+```
+
+- `status` em `status_fiscalizacao` (obrigatório); `observacao` até 1000 caracteres, padrão `""` (substitui a anterior).
+- Atualiza `status`, `observacao` e `atualizada_em`. Com o token do Supabase, `responsavel` passa a ser o servidor logado; com o token estático, mantém o atual.
+- 404 se o protocolo não existir, não tiver ação ou a denúncia não estiver `procedente`; 422 corpo inválido.
+- Resposta: `AcaoFiscalizacao` atualizada.
 
 ### `GET /api/painel/resumo`
 

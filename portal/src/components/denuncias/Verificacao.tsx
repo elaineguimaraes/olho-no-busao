@@ -42,11 +42,8 @@ function BlocoGps({ v }: { v: Verificacao }) {
         <span className="text-sm text-texto">{FRASE_GPS[v.resultado_gps]}</span>
       </div>
       <p className="mt-3 whitespace-pre-line text-base text-texto">{v.evidencia || SEM_VALOR}</p>
-      <dl className="mt-3 grid gap-3 sm:grid-cols-3">
+      <dl className="mt-3 grid gap-3 sm:grid-cols-2">
         <Campo rotulo="Confiança do detector">{formatarConfianca(v.confianca_detector) ?? SEM_VALOR}</Campo>
-        <Campo rotulo="Modelo do detector">
-          <span className="font-mono text-sm">{v.modelo_detector || SEM_VALOR}</span>
-        </Campo>
         <Campo rotulo="Verificado em">{formatarDataRio(v.criada_em)}</Campo>
       </dl>
     </div>
@@ -91,16 +88,13 @@ export function CartaoRecomendacao({ verificacao }: { verificacao: Verificacao |
         <p className="text-base text-texto-suave">O agente ainda não fez a triagem desta denúncia.</p>
       ) : (
         <>
-          <dl className="grid gap-3 sm:grid-cols-3">
+          <dl className="grid gap-3 sm:grid-cols-2">
             <Campo rotulo="Recomendação">
               <span className="font-semibold">
                 {verificacao.recomendacao ? ROTULO_RECOMENDACAO[verificacao.recomendacao] : SEM_VALOR}
               </span>
             </Campo>
             <Campo rotulo="Confiança">{formatarConfianca(verificacao.confianca_triagem) ?? SEM_VALOR}</Campo>
-            <Campo rotulo="Modelo da triagem">
-              <span className="font-mono text-sm">{verificacao.modelo_triagem ?? SEM_VALOR}</span>
-            </Campo>
           </dl>
           <div className="mt-3">
             <p className="text-sm font-medium text-texto-suave">Justificativa</p>

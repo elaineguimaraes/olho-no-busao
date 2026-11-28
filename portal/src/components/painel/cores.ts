@@ -19,8 +19,9 @@ export const COR_GRAFICO_RESULTADO_GPS: Record<ResultadoGps, string> = {
 }
 
 export const COR_GRAFICO_STATUS: Record<Status, string> = {
-  recebida: 'var(--color-destaque)',
-  verificando: 'var(--color-marca)',
+  // mesma etapa para o servidor (ETAPAS.a_decidir): mesma cor
+  recebida: 'var(--color-alerta)',
+  verificando: 'var(--color-alerta)',
   aguardando_decisao: 'var(--color-alerta)',
   procedente: 'var(--color-sucesso)',
   improcedente: 'var(--color-perigo)',

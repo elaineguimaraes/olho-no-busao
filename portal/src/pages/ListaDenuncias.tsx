@@ -1,6 +1,6 @@
 import { useDenunciasAoVivo } from '../api/hooksDenuncias'
 import type { FiltrosDenuncias } from '../api/tipos'
-import { FiltrosLista } from '../components/denuncias/FiltrosLista'
+import { AbasEtapa, FiltrosLista } from '../components/denuncias/FiltrosLista'
 import { FOCO, temFiltroAtivo } from '../components/denuncias/formatos'
 import { Paginacao, TabelaDenuncias } from '../components/denuncias/TabelaDenuncias'
 import { Carregando, Erro, Vazio } from '../components/Estados'
@@ -17,7 +17,6 @@ export default function ListaDenuncias() {
   const ordem = filtros.ordem ?? ORDEM_PADRAO
   const consulta = useDenunciasAoVivo({ ...filtros, ordem, por_pagina: filtros.por_pagina ?? POR_PAGINA_PADRAO })
 
-  const soAguardando = filtros.status?.length === 1 && filtros.status[0] === 'aguardando_decisao'
   const comFiltro = temFiltroAtivo(filtros)
 
   function mudar(novos: FiltrosDenuncias) {
@@ -30,20 +29,6 @@ export default function ListaDenuncias() {
         <h1 id="titulo-lista" className="font-titulo text-2xl font-semibold text-texto">
           Denúncias
         </h1>
-        <div role="group" aria-label="Atalhos da fila" className="flex gap-2">
-          <button
-            type="button"
-            aria-pressed={soAguardando}
-            onClick={() => mudar({ ...filtros, status: soAguardando ? undefined : ['aguardando_decisao'] })}
-            className={`rounded-md px-3 py-1.5 text-sm font-medium ${FOCO} ${
-              soAguardando
-                ? 'bg-alerta text-texto-invertido'
-                : 'border border-alerta/40 bg-alerta-fundo text-alerta hover:bg-alerta/15'
-            }`}
-          >
-            Aguardando decisão
-          </button>
-        </div>
         <p className="ml-auto text-sm text-texto-suave" aria-live="polite">
           {consulta.data ? `${consulta.data.total} no total` : ''}
           {consulta.isFetching && !consulta.isPending ? ' · atualizando…' : ''}
@@ -54,7 +39,8 @@ export default function ListaDenuncias() {
         do agente. A lista se atualiza sozinha a cada 15 segundos.
       </p>
 
-      <div className="mt-4">
+      <div className="mt-4 space-y-3">
+        <AbasEtapa filtros={filtros} aoMudar={mudar} />
         <FiltrosLista filtros={filtros} aoMudar={mudar} />
       </div>
 
@@ -76,7 +62,7 @@ export default function ListaDenuncias() {
             {comFiltro && (
               <button
                 type="button"
-                onClick={() => mudar({ ordem: filtros.ordem })}
+                onClick={() => mudar({ status: filtros.status, ordem: filtros.ordem })}
                 className={`rounded-md border border-borda px-3 py-1.5 text-sm font-medium text-texto hover:bg-neutro-fundo ${FOCO}`}
               >
                 Limpar filtros

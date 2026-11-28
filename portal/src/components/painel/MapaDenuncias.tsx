@@ -5,8 +5,8 @@ import { useEffect, useRef } from 'react'
 import { CircleMarker, MapContainer, Popup, TileLayer, useMap } from 'react-leaflet'
 import { Link } from 'react-router-dom'
 import { useMapa } from '../../api/hooks'
-import { ROTULO_STATUS, ROTULO_TIPO } from '../../api/rotulos'
-import { STATUS, type PontoMapa } from '../../api/tipos'
+import { ROTULO_ETAPA, ROTULO_STATUS, ROTULO_TIPO } from '../../api/rotulos'
+import { ETAPAS, type Etapa, type PontoMapa } from '../../api/tipos'
 import { Carregando, Erro, Vazio } from '../Estados'
 import { Bloco } from './Bloco'
 import { formatarNumero } from './formatos'
@@ -91,10 +91,14 @@ export default function MapaDenuncias() {
             </MapContainer>
           </div>
           <ul className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-sm text-texto-suave" aria-label="Legenda do mapa">
-            {STATUS.map((s) => (
-              <li key={s} className="flex items-center gap-1.5">
-                <span aria-hidden className="inline-block size-3 rounded-full" style={{ background: COR_GRAFICO_STATUS[s] }} />
-                {ROTULO_STATUS[s]}
+            {(Object.keys(ETAPAS) as Etapa[]).map((e) => (
+              <li key={e} className="flex items-center gap-1.5">
+                <span
+                  aria-hidden
+                  className="inline-block size-3 rounded-full"
+                  style={{ background: COR_GRAFICO_STATUS[ETAPAS[e][0]] }}
+                />
+                {ROTULO_ETAPA[e]}
               </li>
             ))}
           </ul>

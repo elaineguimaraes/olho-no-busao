@@ -1,27 +1,46 @@
-// Ação do servidor no detalhe (docs/PORTAL.md, P0 3): aceitar, rejeitar ou ajustar a recomendação.
+// Decisão do servidor no detalhe: três saídas diretas (procedente, improcedente, arquivar).
+// Procedente vira ação de fiscalização em campo (tela /portal/fiscalizacao).
+// O "aceitou / rejeitou / ajustou" exigido na auditoria é calculado aqui, comparando com a recomendação do agente.
 // POST /api/denuncias/{protocolo}/decisao exige login: o operador gravado é o servidor logado (Supabase Auth).
-// 401 (sessão expirada): o cliente avisa a área do servidor, que manda para /login.
 import { useState, type FormEvent } from 'react'
 import { ehErro401 } from '../../api/cliente'
 import { useDecidir } from '../../api/hooks'
-import { ROTULO_DECISAO_HUMANA, ROTULO_STATUS } from '../../api/rotulos'
-import {
-  RESULTADOS_FINAIS,
-  type DecisaoHumana,
-  type NovaDecisao,
-  type Recomendacao,
-  type ResultadoFinal,
-} from '../../api/tipos'
+import { ROTULO_RECOMENDACAO } from '../../api/rotulos'
+import type { DecisaoHumana, Recomendacao, ResultadoFinal } from '../../api/tipos'
 import { useSessao } from '../../lib/sessao'
 import { nomeDoServidor } from '../../lib/supabase'
 import { FOCO } from './formatos'
 
 const MAX_OBSERVACAO = 1000
-const CLASSE_CAMPO = `mt-1 block w-full rounded-md border border-borda bg-superficie px-3 py-2 text-base text-texto ${FOCO}`
 
-const OPOSTO: Record<'procedente' | 'improcedente', ResultadoFinal> = {
-  procedente: 'improcedente',
-  improcedente: 'procedente',
+const OPCOES: { valor: ResultadoFinal; titulo: string; explicacao: string; cor: string }[] = [
+  {
+    valor: 'procedente',
+    titulo: 'Procedente',
+    explicacao: 'Vira ação de fiscalização em campo junto à empresa.',
+    cor: 'border-sucesso bg-sucesso-fundo text-sucesso',
+  },
+  {
+    valor: 'improcedente',
+    titulo: 'Improcedente',
+    explicacao: 'O relato não se sustenta.',
+    cor: 'border-perigo bg-perigo-fundo text-perigo',
+  },
+  {
+    valor: 'arquivada',
+    titulo: 'Arquivar',
+    explicacao: 'Sem dados para agir (duplicada, incompleta).',
+    cor: 'border-neutro bg-neutro-fundo text-neutro',
+  },
+]
+
+/** Compara a escolha do servidor com a recomendação do agente (trilha de auditoria e concordância IA × servidor). */
+function decisaoHumana(escolha: ResultadoFinal, rec: Recomendacao | null): DecisaoHumana {
+  if (rec === 'procedente' || rec === 'improcedente') {
+    if (escolha === rec) return 'aceitou'
+    if (escolha === 'procedente' || escolha === 'improcedente') return 'rejeitou'
+  }
+  return 'ajustou'
 }
 
 interface Props {
@@ -35,47 +54,36 @@ interface Props {
 export function FormDecisao({ protocolo, recomendacao, jaDecidida }: Props) {
   const mutacao = useDecidir(protocolo)
   const [aberto, setAberto] = useState(!jaDecidida)
-  const [modo, setModo] = useState<DecisaoHumana | null>(null)
-  const [ajuste, setAjuste] = useState<ResultadoFinal | null>(null)
+  const [escolha, setEscolha] = useState<ResultadoFinal | null>(null)
   const [observacao, setObservacao] = useState('')
   const operador = nomeDoServidor(useSessao().sessao)
   const [erroLocal, setErroLocal] = useState<string | null>(null)
   const [sucesso, setSucesso] = useState<ResultadoFinal | null>(null)
 
-  const recConclusiva = recomendacao === 'procedente' || recomendacao === 'improcedente' ? recomendacao : null
-  const resultado: ResultadoFinal | null =
-    modo === 'aceitou' ? recConclusiva : modo === 'rejeitou' ? (recConclusiva && OPOSTO[recConclusiva]) : ajuste
-  const observacaoObrigatoria = modo === 'ajustou'
-
-  function enviar(corpo: NovaDecisao) {
+  function aoEnviar(e: FormEvent) {
+    e.preventDefault()
+    const nome = operador.trim()
+    if (!escolha) return setErroLocal('Escolha procedente, improcedente ou arquivar.')
+    if (!nome) return setErroLocal('Sessão sem identificação. Saia e entre de novo.')
     setErroLocal(null)
     setSucesso(null)
+    const corpo = {
+      decisao_humana: decisaoHumana(escolha, recomendacao),
+      resultado_final: escolha,
+      operador: nome,
+      observacao: observacao.trim(),
+    }
     mutacao.mutate(corpo, {
       onSuccess: () => {
-        setSucesso(corpo.resultado_final)
-        setModo(null)
-        setAjuste(null)
+        setSucesso(escolha)
+        setEscolha(null)
         setObservacao('')
         setAberto(false)
       },
     })
   }
 
-  function aoEnviar(e: FormEvent) {
-    e.preventDefault()
-    const nome = operador.trim()
-    const obs = observacao.trim()
-    if (!modo || !resultado) return setErroLocal('Escolha aceitar, rejeitar ou ajustar e o resultado final.')
-    if (!nome) return setErroLocal('Sessão sem identificação. Saia e entre de novo.')
-    if (observacaoObrigatoria && !obs) return setErroLocal('Ao ajustar, escreva uma observação explicando a decisão.')
-    enviar({ decisao_humana: modo, resultado_final: resultado, operador: nome, observacao: obs })
-  }
-
   const erroApi = mutacao.isError && !ehErro401(mutacao.error) ? mutacao.error.message : null
-  const classeModo = (ativo: boolean) =>
-    `rounded-md border px-3 py-2 text-sm font-medium disabled:cursor-not-allowed disabled:opacity-50 ${FOCO} ${
-      ativo ? 'border-marca bg-marca text-texto-invertido' : 'border-borda bg-superficie text-texto hover:bg-neutro-fundo'
-    }`
 
   return (
     <section aria-labelledby="titulo-decisao" className="rounded-cartao border-2 border-marca/40 bg-superficie p-5">
@@ -85,16 +93,16 @@ export function FormDecisao({ protocolo, recomendacao, jaDecidida }: Props) {
 
       {sucesso && (
         <p role="status" className="mt-3 rounded-md bg-sucesso-fundo px-3 py-2 text-sm font-medium text-sucesso">
-          Decisão registrada: {ROTULO_STATUS[sucesso]}. Ela já está no histórico.
+          {sucesso === 'procedente'
+            ? 'Decisão registrada. A denúncia entrou na fila de fiscalização em campo.'
+            : 'Decisão registrada. Ela já está no histórico.'}
         </p>
       )}
 
       {!aberto ? (
         <div className="mt-3">
           <p className="text-sm text-texto-suave">
-            {jaDecidida
-              ? 'Esta denúncia já tem decisão. Uma nova decisão entra no histórico sem apagar as anteriores.'
-              : 'Registre a decisão sobre esta denúncia.'}
+            Esta denúncia já tem decisão. Uma nova decisão entra no histórico sem apagar as anteriores.
           </p>
           <button
             type="button"
@@ -104,92 +112,64 @@ export function FormDecisao({ protocolo, recomendacao, jaDecidida }: Props) {
             }}
             className={`mt-3 rounded-md border border-marca px-3 py-2 text-sm font-medium text-marca hover:bg-marca-clara ${FOCO}`}
           >
-            Registrar nova decisão
+            Mudar a decisão
           </button>
         </div>
       ) : (
         <form onSubmit={aoEnviar} className="mt-3 space-y-4" noValidate>
+          <p className="text-sm text-texto-suave">
+            Recomendação do agente:{' '}
+            <strong className="text-texto">
+              {recomendacao ? ROTULO_RECOMENDACAO[recomendacao] : 'sem triagem'}
+            </strong>
+            . Quem decide é você.
+          </p>
+
           <fieldset>
-            <legend className="text-sm font-medium text-texto">O que fazer com a recomendação</legend>
-            <div className="mt-2 flex flex-wrap gap-2">
-              <button
-                type="button"
-                aria-pressed={modo === 'aceitou'}
-                aria-describedby={!recConclusiva ? 'aviso-inconclusiva' : undefined}
-                disabled={!recConclusiva}
-                onClick={() => setModo('aceitou')}
-                className={classeModo(modo === 'aceitou')}
-              >
-                Aceitar recomendação
-              </button>
-              <button
-                type="button"
-                aria-pressed={modo === 'rejeitou'}
-                aria-describedby={!recConclusiva ? 'aviso-inconclusiva' : undefined}
-                disabled={!recConclusiva}
-                onClick={() => setModo('rejeitou')}
-                className={classeModo(modo === 'rejeitou')}
-              >
-                Rejeitar
-              </button>
-              <button
-                type="button"
-                aria-pressed={modo === 'ajustou'}
-                onClick={() => setModo('ajustou')}
-                className={classeModo(modo === 'ajustou')}
-              >
-                Ajustar
-              </button>
+            <legend className="sr-only">Resultado</legend>
+            <div className="grid gap-2">
+              {OPCOES.map((o) => {
+                const ativo = escolha === o.valor
+                const recomendada = recomendacao === o.valor
+                return (
+                  <button
+                    key={o.valor}
+                    type="button"
+                    aria-pressed={ativo}
+                    onClick={() => setEscolha(o.valor)}
+                    className={`rounded-md border-2 px-3 py-2 text-left ${FOCO} ${
+                      ativo ? o.cor : 'border-borda bg-superficie text-texto hover:bg-neutro-fundo'
+                    }`}
+                  >
+                    <span className="flex items-center gap-2 text-base font-semibold">
+                      {o.titulo}
+                      {recomendada && (
+                        <span className="rounded-selo bg-marca-clara px-2 py-0.5 text-xs font-medium text-marca-escura">
+                          recomendado
+                        </span>
+                      )}
+                    </span>
+                    <span className="block text-sm opacity-90">{o.explicacao}</span>
+                  </button>
+                )
+              })}
             </div>
-            {!recConclusiva && (
-              <p id="aviso-inconclusiva" className="mt-2 text-sm text-alerta">
-                O agente não conseguiu concluir; decida pelo Ajustar.
-              </p>
-            )}
           </fieldset>
 
-          {modo === 'ajustou' && (
-            <fieldset>
-              <legend className="text-sm font-medium text-texto">Resultado final</legend>
-              <div className="mt-2 flex flex-wrap gap-3">
-                {RESULTADOS_FINAIS.map((r) => (
-                  <label key={r} className="inline-flex cursor-pointer items-center gap-2 text-base text-texto">
-                    <input
-                      type="radio"
-                      name="resultado_final"
-                      value={r}
-                      checked={ajuste === r}
-                      onChange={() => setAjuste(r)}
-                      className="size-4 accent-marca"
-                    />
-                    {ROTULO_STATUS[r]}
-                  </label>
-                ))}
-              </div>
-            </fieldset>
-          )}
-
           <label className="block text-sm font-medium text-texto">
-            Observação {observacaoObrigatoria ? '(obrigatória ao ajustar)' : '(opcional)'}
+            {escolha === 'procedente' ? 'Orientação para a equipe de campo (opcional)' : 'Observação (opcional)'}
             <textarea
               rows={3}
               maxLength={MAX_OBSERVACAO}
               value={observacao}
               onChange={(e) => setObservacao(e.target.value)}
-              className={CLASSE_CAMPO}
+              className={`mt-1 block w-full rounded-md border border-borda bg-superficie px-3 py-2 text-base text-texto ${FOCO}`}
             />
           </label>
 
           <p className="text-sm text-texto-suave">
-            Registrada em nome de <strong className="text-texto">{operador || '—'}</strong> (servidor logado).
+            Registrada em nome de <strong className="text-texto">{operador || '—'}</strong>.
           </p>
-
-          {modo && resultado && (
-            <p className="rounded-md bg-fundo px-3 py-2 text-sm text-texto">
-              Será registrado: <strong>{ROTULO_DECISAO_HUMANA[modo]}</strong>, resultado final{' '}
-              <strong>{ROTULO_STATUS[resultado]}</strong>.
-            </p>
-          )}
 
           {(erroLocal || erroApi) && (
             <p role="alert" className="rounded-md bg-perigo-fundo px-3 py-2 text-sm text-perigo">
@@ -200,10 +180,14 @@ export function FormDecisao({ protocolo, recomendacao, jaDecidida }: Props) {
           <div className="flex flex-wrap gap-2">
             <button
               type="submit"
-              disabled={mutacao.isPending}
-              className={`rounded-md bg-marca px-4 py-2 text-sm font-semibold text-texto-invertido hover:bg-marca-escura disabled:cursor-wait disabled:opacity-60 ${FOCO}`}
+              disabled={mutacao.isPending || !escolha}
+              className={`rounded-md bg-marca px-4 py-2 text-sm font-semibold text-texto-invertido hover:bg-marca-escura disabled:cursor-not-allowed disabled:opacity-60 ${FOCO}`}
             >
-              {mutacao.isPending ? 'Registrando…' : 'Registrar decisão'}
+              {mutacao.isPending
+                ? 'Registrando…'
+                : escolha === 'procedente'
+                  ? 'Confirmar e enviar para fiscalização'
+                  : 'Confirmar decisão'}
             </button>
             {jaDecidida && (
               <button

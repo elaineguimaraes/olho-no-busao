@@ -6,6 +6,7 @@ import type { DenunciaDetalhe } from '../api/tipos'
 import { Carregando, Erro, Vazio } from '../components/Estados'
 import { FOCO } from '../components/denuncias/formatos'
 import { FormDecisao } from '../components/denuncias/FormDecisao'
+import { ControleFiscalizacao, SeloFiscalizacao } from '../components/fiscalizacao/ControleFiscalizacao'
 import { HistoricoDecisoes } from '../components/denuncias/HistoricoDecisoes'
 import { Campo, Cartao, CartaoRecomendacao, CartaoVerificacao } from '../components/denuncias/Verificacao'
 import { SeloDemonstracao, SeloGps, SeloOrigem, SeloStatus } from '../components/Selos'
@@ -48,6 +49,36 @@ function Relato({ d }: { d: DenunciaDetalhe }) {
   )
 }
 
+function CartaoFiscalizacao({ d }: { d: DenunciaDetalhe }) {
+  const f = d.fiscalizacao
+  if (!f || d.status !== 'procedente') return null
+  return (
+    <section aria-labelledby="titulo-fisc" className="rounded-cartao border-2 border-sucesso/40 bg-superficie p-5">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h2 id="titulo-fisc" className="font-titulo text-lg font-semibold text-texto">
+          Fiscalização em campo
+        </h2>
+        <SeloFiscalizacao status={f.status} />
+      </div>
+      <p className="mt-1 text-sm text-texto-suave">
+        Atualizada em {formatarDataRio(f.atualizada_em)}
+        {f.responsavel && <> por {f.responsavel}</>}.{' '}
+        <Link to="/portal/fiscalizacao" className={`rounded font-medium text-marca hover:underline ${FOCO}`}>
+          Ver a fila
+        </Link>
+      </p>
+      <div className="mt-3">
+        <ControleFiscalizacao
+          key={f.atualizada_em}
+          protocolo={d.protocolo}
+          status={f.status}
+          observacao={f.observacao}
+        />
+      </div>
+    </section>
+  )
+}
+
 function Conteudo({ d }: { d: DenunciaDetalhe }) {
   const ehGps = d.origem === 'gps'
   const ultima = d.verificacoes.at(-1)
@@ -78,6 +109,7 @@ function Conteudo({ d }: { d: DenunciaDetalhe }) {
           <CartaoRecomendacao verificacao={ultima} />
         </div>
         <div className="space-y-5">
+          <CartaoFiscalizacao d={d} />
           <FormDecisao
             key={d.protocolo}
             protocolo={d.protocolo}

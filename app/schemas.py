@@ -8,7 +8,8 @@ from typing import Annotated, Literal, Optional
 from pydantic import AfterValidator, BaseModel, ConfigDict, Field, PlainSerializer, field_validator
 
 from app.models import (
-    TIPOS_SO_GPS, Canal, DecisaoHumana, Origem, Recomendacao, ResultadoGPS, StatusDenuncia, TipoDenuncia,
+    TIPOS_SO_GPS, Canal, DecisaoHumana, Origem, Recomendacao, ResultadoGPS, StatusDenuncia, StatusFiscalizacao,
+    TipoDenuncia,
 )
 from app.servicos.tempo import agora_utc_naive, iso_z, para_utc
 
@@ -81,6 +82,13 @@ class DecisaoEntrada(BaseModel):
     observacao: Annotated[str, Field(max_length=1000)] = ""
 
 
+class FiscalizacaoEntrada(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=True)
+
+    status: StatusFiscalizacao
+    observacao: Annotated[str, Field(max_length=1000)] = ""
+
+
 # ---------- saída ----------
 
 class DenunciaCriada(BaseModel):
@@ -124,6 +132,14 @@ class DecisaoSaida(_Saida):
     decidido_em: DataUTC
 
 
+class FiscalizacaoResumo(_Saida):
+    status: StatusFiscalizacao
+    responsavel: str
+    observacao: str
+    criada_em: DataUTC
+    atualizada_em: DataUTC
+
+
 class DenunciaDetalhe(DenunciaResumo):
     descricao: str
     latitude: Optional[float] = None
@@ -131,6 +147,25 @@ class DenunciaDetalhe(DenunciaResumo):
     stop_id: Optional[str] = None
     verificacoes: list[VerificacaoSaida]
     decisoes: list[DecisaoSaida]
+    fiscalizacao: Optional[FiscalizacaoResumo] = None
+
+
+class AcaoFiscalizacaoSaida(_Saida):
+    """Item da lista de fiscalização em campo. Só dados da denúncia e do servidor, nada do cidadão."""
+    protocolo: str
+    status: StatusFiscalizacao
+    responsavel: str
+    observacao: str
+    criada_em: DataUTC
+    atualizada_em: DataUTC
+    servico: str
+    id_veiculo: Optional[str] = None
+    tipo: TipoDenuncia
+    ocorrido_em: DataUTC
+    stop_name: Optional[str] = None
+    resultado_gps: Optional[ResultadoGPS] = None
+    demonstracao: bool
+    origem: Origem = Origem.cidadao
 
 
 class PaginaDenuncias(BaseModel):

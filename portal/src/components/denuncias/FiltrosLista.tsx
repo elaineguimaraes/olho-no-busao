@@ -1,242 +1,223 @@
-// Filtros da lista de denúncias (docs/PORTAL.md, P0 2). O estado vive na URL (lib/filtrosUrl.ts).
-// Campos de texto e período aplicam ao enviar o formulário; seleções múltiplas aplicam no clique.
-import { useState, type FormEvent } from 'react'
-import { ROTULO_ORIGEM, ROTULO_RESULTADO_GPS, ROTULO_STATUS, ROTULO_TIPO } from '../../api/rotulos'
+// Filtros da lista de denúncias. O estado vive na URL (lib/filtrosUrl.ts).
+// Etapa em abas (agrupa os status do banco); o resto numa linha só. Seleções aplicam na hora;
+// campos de texto aplicam com Enter ou ao sair do campo.
+import type { FormEvent } from 'react'
+import { ROTULO_ETAPA, ROTULO_ORIGEM, ROTULO_RESULTADO_GPS, ROTULO_TIPO } from '../../api/rotulos'
 import {
-  ORDENS,
+  ETAPAS,
   ORIGENS,
   RESULTADOS_GPS,
-  STATUS,
   TIPOS,
+  type Etapa,
   type FiltrosDenuncias,
-  type Ordem,
   type Origem,
+  type ResultadoGps,
+  type Status,
+  type Tipo,
 } from '../../api/tipos'
-import { campoRioParaUtc, FOCO, temFiltroAtivo, utcParaCampoRio } from './formatos'
-
-const ROTULO_ORDEM: Record<Ordem, string> = {
-  '-criada_em': 'Recebidas mais recentes primeiro',
-  criada_em: 'Recebidas mais antigas primeiro',
-  '-ocorrido_em': 'Ocorridas mais recentes primeiro',
-  ocorrido_em: 'Ocorridas mais antigas primeiro',
-}
+import { FOCO, temFiltroAtivo } from './formatos'
 
 const CLASSE_CAMPO = `mt-1 block w-full rounded-md border border-borda bg-superficie px-3 py-2 text-sm text-texto ${FOCO}`
+
+const HORA_MS = 3_600_000
+const PERIODOS = { '24h': 24 * HORA_MS, '7d': 7 * 24 * HORA_MS, '30d': 30 * 24 * HORA_MS } as const
+type Periodo = keyof typeof PERIODOS
+const ROTULO_PERIODO: Record<Periodo, string> = { '24h': 'Últimas 24 horas', '7d': 'Últimos 7 dias', '30d': 'Últimos 30 dias' }
+
+/** Etapa ativa a partir dos status da URL (undefined = todas; null = combinação avulsa vinda de um link). */
+function etapaDosFiltros(status: Status[] | undefined): Etapa | undefined | null {
+  if (!status?.length) return undefined
+  const chave = [...status].sort().join(',')
+  const achada = (Object.keys(ETAPAS) as Etapa[]).find((e) => [...ETAPAS[e]].sort().join(',') === chave)
+  return achada ?? null
+}
+
+function periodoDosFiltros(f: FiltrosDenuncias): Periodo | '' | 'outro' {
+  if (!f.desde && !f.ate) return ''
+  if (f.ate) return 'outro'
+  const janela = Date.now() - new Date(f.desde!).getTime()
+  const achado = (Object.keys(PERIODOS) as Periodo[]).find((p) => Math.abs(janela - PERIODOS[p]) < 2 * HORA_MS)
+  return achado ?? 'outro'
+}
 
 interface Props {
   filtros: FiltrosDenuncias
   aoMudar: (novos: FiltrosDenuncias) => void
 }
 
-function alternar<T extends string>(lista: T[] | undefined, valor: T): T[] | undefined {
-  const atual = lista ?? []
-  const nova = atual.includes(valor) ? atual.filter((v) => v !== valor) : [...atual, valor]
-  return nova.length ? nova : undefined
-}
-
-function GrupoMarcacao<T extends string>({
-  legenda,
-  valores,
-  rotulos,
-  marcados,
-  aoAlternar,
-}: {
-  legenda: string
-  valores: readonly T[]
-  rotulos: Record<T, string>
-  marcados: T[] | undefined
-  aoAlternar: (valor: T) => void
-}) {
+export function AbasEtapa({ filtros, aoMudar }: Props) {
+  const ativa = etapaDosFiltros(filtros.status)
+  const abas: (Etapa | 'todas')[] = ['a_decidir', 'procedente', 'improcedente', 'arquivada', 'todas']
   return (
-    <fieldset className="min-w-0">
-      <legend className="text-sm font-medium text-texto">{legenda}</legend>
-      <div className="mt-1 flex flex-wrap gap-1.5">
-        {valores.map((v) => {
-          const ativo = marcados?.includes(v) ?? false
-          return (
-            <label
-              key={v}
-              className={`inline-flex cursor-pointer items-center gap-1.5 rounded-selo border px-2.5 py-1 text-sm has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-marca ${
-                ativo
-                  ? 'border-marca bg-marca-clara font-medium text-marca-escura'
-                  : 'border-borda bg-superficie text-texto-suave hover:border-marca'
-              }`}
-            >
-              <input
-                type="checkbox"
-                checked={ativo}
-                onChange={() => aoAlternar(v)}
-                className="size-4 accent-marca"
-              />
-              {rotulos[v]}
-            </label>
-          )
-        })}
-      </div>
-    </fieldset>
+    <div role="tablist" aria-label="Etapa da denúncia" className="flex flex-wrap gap-2">
+      {abas.map((e) => {
+        const selecionada = e === 'todas' ? ativa === undefined : ativa === e
+        return (
+          <button
+            key={e}
+            type="button"
+            role="tab"
+            aria-selected={selecionada}
+            onClick={() => aoMudar({ ...filtros, status: e === 'todas' ? undefined : [...ETAPAS[e]] })}
+            className={`rounded-md px-3 py-1.5 text-sm font-medium ${FOCO} ${
+              selecionada
+                ? 'bg-marca text-texto-invertido'
+                : 'border border-borda bg-superficie text-texto hover:bg-neutro-fundo'
+            }`}
+          >
+            {e === 'todas' ? 'Todas' : ROTULO_ETAPA[e]}
+          </button>
+        )
+      })}
+    </div>
   )
 }
 
 export function FiltrosLista({ filtros, aoMudar }: Props) {
-  const [erroPeriodo, setErroPeriodo] = useState<string | null>(null)
-  // remonta o formulário quando a URL muda por fora (ex.: "Limpar filtros", link do painel)
-  const chaveForm = [filtros.servico, filtros.id_veiculo, filtros.q, filtros.desde, filtros.ate].join('|')
+  // remonta os campos de texto quando a URL muda por fora (ex.: "Limpar", link do painel)
+  const chaveForm = [filtros.servico, filtros.id_veiculo, filtros.q].join('|')
+  const periodo = periodoDosFiltros(filtros)
 
-  function aplicarTexto(e: FormEvent<HTMLFormElement>) {
-    e.preventDefault()
-    const dados = new FormData(e.currentTarget)
+  function aplicarTexto(form: HTMLFormElement) {
+    const dados = new FormData(form)
     const valor = (nome: string) => String(dados.get(nome) ?? '').trim() || undefined
-    const desdeCampo = valor('desde')
-    const ateCampo = valor('ate')
-    const desde = desdeCampo ? campoRioParaUtc(desdeCampo) : undefined
-    const ate = ateCampo ? campoRioParaUtc(ateCampo) : undefined
-    if ((desdeCampo && !desde) || (ateCampo && !ate)) {
-      setErroPeriodo('Data inválida. Use dia, mês, ano, hora e minuto.')
-      return
-    }
-    if (desde && ate && desde > ate) {
-      setErroPeriodo('O início do período é depois do fim.')
-      return
-    }
-    setErroPeriodo(null)
-    aoMudar({
-      ...filtros,
+    const novos = {
       servico: valor('servico'),
       id_veiculo: valor('id_veiculo')?.toUpperCase(),
       q: valor('q'),
-      desde,
-      ate,
-    })
+    }
+    if (novos.servico === filtros.servico && novos.id_veiculo === filtros.id_veiculo && novos.q === filtros.q) return
+    aoMudar({ ...filtros, ...novos })
   }
 
-  function limpar() {
-    setErroPeriodo(null)
-    aoMudar({ ordem: filtros.ordem, por_pagina: filtros.por_pagina })
+  function aoEnviar(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault()
+    aplicarTexto(e.currentTarget)
   }
+
+  // um valor só por seleção; links antigos com vários valores continuam funcionando (mostram o primeiro)
+  const tipo = filtros.tipo?.[0] ?? ''
+  const gps = filtros.resultado_gps?.[0] ?? ''
 
   return (
-    <div className="rounded-cartao border border-borda bg-superficie p-4">
-      <form key={chaveForm} onSubmit={aplicarTexto} aria-label="Filtros por texto e período">
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-6">
-          <label className="text-sm font-medium text-texto">
-            Linha
-            <input name="servico" defaultValue={filtros.servico ?? ''} placeholder="Ex.: 483" className={CLASSE_CAMPO} />
-          </label>
-          <label className="text-sm font-medium text-texto">
-            Número do ônibus
-            <input
-              name="id_veiculo"
-              defaultValue={filtros.id_veiculo ?? ''}
-              placeholder="Ex.: B31003"
-              className={CLASSE_CAMPO}
-            />
-          </label>
-          <label className="text-sm font-medium text-texto lg:col-span-2">
-            Busca na descrição ou no ponto
-            <input
-              name="q"
-              type="search"
-              maxLength={200}
-              defaultValue={filtros.q ?? ''}
-              placeholder="Ex.: ouro preto"
-              className={CLASSE_CAMPO}
-            />
-          </label>
-          <label className="text-sm font-medium text-texto">
-            Ocorrida desde (Rio)
-            <input
-              name="desde"
-              type="datetime-local"
-              defaultValue={utcParaCampoRio(filtros.desde)}
-              className={CLASSE_CAMPO}
-            />
-          </label>
-          <label className="text-sm font-medium text-texto">
-            Ocorrida até (Rio)
-            <input
-              name="ate"
-              type="datetime-local"
-              defaultValue={utcParaCampoRio(filtros.ate)}
-              className={CLASSE_CAMPO}
-            />
-          </label>
-        </div>
-        {erroPeriodo && (
-          <p role="alert" className="mt-2 text-sm text-perigo">
-            {erroPeriodo}
-          </p>
-        )}
-        <div className="mt-3 flex flex-wrap items-end gap-3">
-          <button
-            type="submit"
-            className={`rounded-md bg-marca px-4 py-2 text-sm font-medium text-texto-invertido hover:bg-marca-escura ${FOCO}`}
+    <form
+      key={chaveForm}
+      onSubmit={aoEnviar}
+      onBlur={(e) => {
+        if (e.target instanceof HTMLInputElement) aplicarTexto(e.currentTarget)
+      }}
+      aria-label="Filtros"
+      className="rounded-cartao border border-borda bg-superficie p-4"
+    >
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-7">
+        <label className="text-sm font-medium text-texto">
+          Linha
+          <input name="servico" defaultValue={filtros.servico ?? ''} placeholder="Ex.: 483" className={CLASSE_CAMPO} />
+        </label>
+        <label className="text-sm font-medium text-texto">
+          Ônibus
+          <input
+            name="id_veiculo"
+            defaultValue={filtros.id_veiculo ?? ''}
+            placeholder="Ex.: B31003"
+            className={CLASSE_CAMPO}
+          />
+        </label>
+        <label className="text-sm font-medium text-texto">
+          Tipo
+          <select
+            value={tipo}
+            onChange={(e) => aoMudar({ ...filtros, tipo: e.target.value ? [e.target.value as Tipo] : undefined })}
+            className={CLASSE_CAMPO}
           >
-            Aplicar filtros
-          </button>
-          {temFiltroAtivo(filtros) && (
-            <button
-              type="button"
-              onClick={limpar}
-              className={`rounded-md border border-borda px-4 py-2 text-sm font-medium text-texto hover:bg-neutro-fundo ${FOCO}`}
-            >
-              Limpar filtros
-            </button>
-          )}
-          <label className="ml-auto text-sm font-medium text-texto">
-            Origem
-            <select
-              value={filtros.origem ?? ''}
-              onChange={(e) => aoMudar({ ...filtros, origem: (e.target.value || undefined) as Origem | undefined })}
-              className={CLASSE_CAMPO}
-            >
-              <option value="">Todas</option>
-              {ORIGENS.map((o) => (
-                <option key={o} value={o}>
-                  {ROTULO_ORIGEM[o]}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label className="text-sm font-medium text-texto">
-            Ordenar
-            <select
-              value={filtros.ordem ?? '-criada_em'}
-              onChange={(e) => aoMudar({ ...filtros, ordem: e.target.value as Ordem })}
-              className={CLASSE_CAMPO}
-            >
-              {ORDENS.map((o) => (
-                <option key={o} value={o}>
-                  {ROTULO_ORDEM[o]}
-                </option>
-              ))}
-            </select>
-          </label>
-        </div>
-      </form>
-
-      <div className="mt-4 grid gap-4 border-t border-borda pt-4">
-        <GrupoMarcacao
-          legenda="Status"
-          valores={STATUS}
-          rotulos={ROTULO_STATUS}
-          marcados={filtros.status}
-          aoAlternar={(v) => aoMudar({ ...filtros, status: alternar(filtros.status, v) })}
-        />
-        <GrupoMarcacao
-          legenda="Resultado do GPS"
-          valores={RESULTADOS_GPS}
-          rotulos={ROTULO_RESULTADO_GPS}
-          marcados={filtros.resultado_gps}
-          aoAlternar={(v) => aoMudar({ ...filtros, resultado_gps: alternar(filtros.resultado_gps, v) })}
-        />
-        <GrupoMarcacao
-          legenda="Tipo"
-          valores={TIPOS}
-          rotulos={ROTULO_TIPO}
-          marcados={filtros.tipo}
-          aoAlternar={(v) => aoMudar({ ...filtros, tipo: alternar(filtros.tipo, v) })}
-        />
+            <option value="">Todos</option>
+            {TIPOS.map((t) => (
+              <option key={t} value={t}>
+                {ROTULO_TIPO[t]}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="text-sm font-medium text-texto">
+          GPS
+          <select
+            value={gps}
+            onChange={(e) =>
+              aoMudar({ ...filtros, resultado_gps: e.target.value ? [e.target.value as ResultadoGps] : undefined })
+            }
+            className={CLASSE_CAMPO}
+          >
+            <option value="">Todos</option>
+            {RESULTADOS_GPS.map((r) => (
+              <option key={r} value={r}>
+                {ROTULO_RESULTADO_GPS[r]}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="text-sm font-medium text-texto">
+          Origem
+          <select
+            value={filtros.origem ?? ''}
+            onChange={(e) => aoMudar({ ...filtros, origem: (e.target.value || undefined) as Origem | undefined })}
+            className={CLASSE_CAMPO}
+          >
+            <option value="">Todas</option>
+            {ORIGENS.map((o) => (
+              <option key={o} value={o}>
+                {ROTULO_ORIGEM[o]}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="text-sm font-medium text-texto">
+          Quando ocorreu
+          <select
+            value={periodo}
+            onChange={(e) => {
+              const p = e.target.value as Periodo | '' | 'outro'
+              if (p === 'outro') return
+              const desde = p
+                ? new Date(Date.now() - PERIODOS[p]).toISOString().replace(/\.\d{3}Z$/, 'Z')
+                : undefined
+              aoMudar({ ...filtros, desde, ate: undefined })
+            }}
+            className={CLASSE_CAMPO}
+          >
+            <option value="">Qualquer data</option>
+            {(Object.keys(PERIODOS) as Periodo[]).map((p) => (
+              <option key={p} value={p}>
+                {ROTULO_PERIODO[p]}
+              </option>
+            ))}
+            {periodo === 'outro' && <option value="outro">Período do link</option>}
+          </select>
+        </label>
+        <label className="text-sm font-medium text-texto">
+          Busca
+          <input
+            name="q"
+            type="search"
+            maxLength={200}
+            defaultValue={filtros.q ?? ''}
+            placeholder="Descrição ou ponto"
+            className={CLASSE_CAMPO}
+          />
+        </label>
       </div>
-    </div>
+      {/* Enter aplica os campos de texto */}
+      <button type="submit" className="sr-only">
+        Aplicar
+      </button>
+      {temFiltroAtivo({ ...filtros, status: undefined }) && (
+        <button
+          type="button"
+          onClick={() => aoMudar({ status: filtros.status, ordem: filtros.ordem, por_pagina: filtros.por_pagina })}
+          className={`mt-3 rounded text-sm font-medium text-marca hover:underline ${FOCO}`}
+        >
+          Limpar filtros
+        </button>
+      )}
+    </form>
   )
 }

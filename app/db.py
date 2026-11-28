@@ -62,6 +62,10 @@ def init_db() -> None:
 
     SQLModel.metadata.create_all(engine)
     migrar(engine)
+    from app.servicos.fiscalizacao import preencher_pendentes
+
+    with Session(engine) as session:
+        preencher_pendentes(session)  # procedentes decididas antes da fila de fiscalização existir
     if engine.dialect.name == "postgresql":
         # Supabase expõe o schema public pela API REST: RLS ligada e sem políticas = só o backend
         # (dono das tabelas) acessa. Idempotente.

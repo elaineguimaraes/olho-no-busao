@@ -24,8 +24,8 @@ from pathlib import Path
 from sqlmodel import Session, delete, func, select
 
 from app.models import (
-    Canal, Decisao, DecisaoHumana, Denuncia, Recomendacao, ResultadoGPS, StatusDenuncia, TipoDenuncia, Verificacao,
-    novo_protocolo,
+    AcaoFiscalizacao, Canal, Decisao, DecisaoHumana, Denuncia, Recomendacao, ResultadoGPS, StatusDenuncia,
+    StatusFiscalizacao, TipoDenuncia, Verificacao, novo_protocolo,
 )
 from app.servicos.tempo import FUSO_RIO, agora_utc_naive, iso_z
 
@@ -211,9 +211,29 @@ def _decisao(rng: random.Random, den: Denuncia, verif: Verificacao, quando: date
                    operador=rng.choice(OPERADORES), observacao=observacao, decidido_em=quando)
 
 
+OBS_FISCALIZACAO = {
+    StatusFiscalizacao.pendente: [""],
+    StatusFiscalizacao.em_campo: ["Notificação enviada ao consórcio.", "Equipe de campo designada para o ponto.",
+                                  "Fiscal acompanhando a linha no horário relatado."],
+    StatusFiscalizacao.concluida: ["Consórcio notificado; auto de infração lavrado.",
+                                   "Consórcio notificado e respondeu com plano de correção.",
+                                   "Motorista reorientado pela empresa após notificação."],
+}
+
+
+def _acao_fiscalizacao(rng: random.Random, den: Denuncia, dec: Decisao, agora: datetime) -> AcaoFiscalizacao:
+    status = rng.choices(list(OBS_FISCALIZACAO), [45, 30, 25])[0]
+    criada = dec.decidido_em
+    atualizada = criada if status == StatusFiscalizacao.pendente else min(
+        criada + timedelta(minutes=rng.randint(20, 900)), agora)
+    return AcaoFiscalizacao(denuncia_id=den.id, status=status, criada_em=criada, atualizada_em=atualizada,
+                            responsavel=dec.operador, observacao=rng.choice(OBS_FISCALIZACAO[status]))
+
+
 def apagar_demonstracao(session: Session) -> int:
     ids = select(Denuncia.id).where(Denuncia.demonstracao == True)  # noqa: E712
     n = session.exec(select(func.count(Denuncia.id)).where(Denuncia.demonstracao == True)).one()  # noqa: E712
+    session.exec(delete(AcaoFiscalizacao).where(AcaoFiscalizacao.denuncia_id.in_(ids)))
     session.exec(delete(Decisao).where(Decisao.denuncia_id.in_(ids)))
     session.exec(delete(Verificacao).where(Verificacao.denuncia_id.in_(ids)))
     session.exec(delete(Denuncia).where(Denuncia.demonstracao == True))  # noqa: E712
@@ -289,6 +309,8 @@ def semear(session: Session, quantidade: int = 150, reset: bool = False, semente
                               decidido_em=quando2)
                 session.add(dec)
             den.status = dec.resultado_final
+            if den.status == StatusDenuncia.procedente:
+                session.add(_acao_fiscalizacao(rng, den, dec, agora))
     session.add_all(denuncias)
     session.commit()
     return quantidade

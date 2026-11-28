@@ -408,6 +408,11 @@ def test_seed_demonstracao(session):
     verifs = session.exec(select(Verificacao)).all()
     assert verifs and all(v.evidencia.startswith("[demonstração]") and v.modelo_triagem == "demonstracao"
                           for v in verifs)
-    assert seed.semear(session, quantidade=30, reset=True) == 30
+    from app.models import AcaoFiscalizacao
+
+    acoes = session.exec(select(AcaoFiscalizacao)).all()
+    procedentes = {d.id for d in demos if d.status == StatusDenuncia.procedente}
+    assert procedentes and {a.denuncia_id for a in acoes} == procedentes  # toda procedente tem ação, e só elas
+    assert seed.semear(session, quantidade=30, reset=True) == 30  # reset apaga as ações antes (FK)
     assert len(session.exec(select(Denuncia).where(Denuncia.demonstracao == True)).all()) == 30  # noqa: E712
     assert session.get(Denuncia, real.id) is not None  # reset não toca dados reais

@@ -3,7 +3,9 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { filtroDemonstracao, useDemonstracao } from '../lib/demonstracao'
 import {
+  atualizarFiscalizacao,
   consultarProtocolo,
+  listarFiscalizacao,
   decidir,
   listarDenuncias,
   mapa,
@@ -12,7 +14,7 @@ import {
   rankingLinhas,
   rankingVeiculos,
 } from './cliente'
-import type { FiltrosDenuncias, FiltrosMapa, FiltrosPainel, FiltrosRanking, NovaDecisao } from './tipos'
+import type { AtualizacaoFiscalizacao, FiltrosDenuncias, FiltrosFiscalizacao, FiltrosMapa, FiltrosPainel, FiltrosRanking, NovaDecisao } from './tipos'
 
 // TODO(portal): P1 "atualização automática a cada 15 s": passar `refetchInterval: INTERVALO_ATUALIZACAO_MS`
 // em useDenuncias e useResumo (e rankings) quando for implementar.
@@ -29,6 +31,8 @@ export const chaves = {
   rankingVeiculos: (f: FiltrosRanking) => ['painel', 'ranking-veiculos', f] as const,
   mapa: (f: FiltrosMapa) => ['painel', 'mapa', f] as const,
   protocolo: (p: string) => ['protocolo', p] as const,
+  fiscalizacao: () => ['fiscalizacao'] as const,
+  listaFiscalizacao: (f: FiltrosFiscalizacao) => ['fiscalizacao', 'lista', f] as const,
 }
 
 function useComDemonstracao<F extends FiltrosPainel>(filtros: F): F {
@@ -103,6 +107,7 @@ export function useDecidir(protocolo: string) {
       await Promise.all([
         qc.invalidateQueries({ queryKey: chaves.denuncias() }), // lista e detalhe
         qc.invalidateQueries({ queryKey: chaves.painel() }), // resumo (concordância), rankings, mapa
+        qc.invalidateQueries({ queryKey: chaves.fiscalizacao() }), // procedente vira ação de fiscalização
       ])
     },
   })
@@ -114,5 +119,31 @@ export function useConsultaProtocolo(protocolo: string) {
     queryKey: chaves.protocolo(protocolo),
     queryFn: ({ signal }) => consultarProtocolo(protocolo, signal),
     enabled: protocolo.length > 0,
+  })
+}
+
+/** GET /api/fiscalizacao, atualizando a cada 15 s. */
+export function useFiscalizacao(filtros: FiltrosFiscalizacao = {}) {
+  const f = useComDemonstracao(filtros)
+  return useQuery({
+    queryKey: chaves.listaFiscalizacao(f),
+    queryFn: ({ signal }) => listarFiscalizacao(f, signal),
+    placeholderData: keepPreviousData,
+    refetchInterval: INTERVALO_ATUALIZACAO_MS,
+  })
+}
+
+/** POST /api/fiscalizacao/{protocolo} */
+export function useAtualizarFiscalizacao() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: ({ protocolo, corpo }: { protocolo: string; corpo: AtualizacaoFiscalizacao }) =>
+      atualizarFiscalizacao(protocolo, corpo),
+    onSuccess: async (_acao, { protocolo }) => {
+      await Promise.all([
+        qc.invalidateQueries({ queryKey: chaves.fiscalizacao() }),
+        qc.invalidateQueries({ queryKey: chaves.denuncia(protocolo) }),
+      ])
+    },
   })
 }

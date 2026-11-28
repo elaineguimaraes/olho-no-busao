@@ -1,8 +1,8 @@
 // Gráficos do painel (Recharts). Cores só por var(--color-...) dos tokens; rótulos de api/rotulos.ts.
 // Cada gráfico tem título (Bloco), legenda/eixos legíveis e um resumo em texto para leitor de tela.
 import { Bar, BarChart, CartesianGrid, Rectangle, ResponsiveContainer, Tooltip, XAxis, YAxis, type BarShapeProps } from 'recharts'
-import { ROTULO_RESULTADO_GPS, ROTULO_STATUS, ROTULO_TIPO } from '../../api/rotulos'
-import { RESULTADOS_GPS, STATUS, TIPOS, type Resumo, type Tipo } from '../../api/tipos'
+import { ROTULO_ETAPA, ROTULO_RESULTADO_GPS, ROTULO_TIPO } from '../../api/rotulos'
+import { ETAPAS, RESULTADOS_GPS, TIPOS, type Etapa, type Resumo, type Tipo } from '../../api/tipos'
 import { Bloco } from './Bloco'
 import { formatarNumero } from './formatos'
 import { COR_GRAFICO_RESULTADO_GPS, COR_GRAFICO_STATUS, COR_TOKEN, TICK } from './cores'
@@ -106,14 +106,14 @@ export function GraficoResultadoGps({ resumo }: { resumo: Resumo }) {
 }
 
 export function GraficoStatus({ resumo }: { resumo: Resumo }) {
-  const itens: Item[] = STATUS.map((s) => ({
-    chave: s,
-    rotulo: ROTULO_STATUS[s],
-    total: resumo.por_status[s] ?? 0,
-    cor: COR_GRAFICO_STATUS[s],
+  const itens: Item[] = (Object.keys(ETAPAS) as Etapa[]).map((e) => ({
+    chave: e,
+    rotulo: ROTULO_ETAPA[e],
+    total: ETAPAS[e].reduce((soma, s) => soma + (resumo.por_status[s] ?? 0), 0),
+    cor: COR_GRAFICO_STATUS[ETAPAS[e][0]],
   }))
   return (
-    <Bloco titulo="Denúncias por status" descricao="Andamento de cada denúncia no fluxo de triagem.">
+    <Bloco titulo="Denúncias por etapa" descricao="Andamento de cada denúncia: a decidir, procedente, improcedente ou arquivada.">
       <BarrasHorizontais itens={itens} rotuloAria="Gráfico de barras: denúncias por status" larguraEixo={170} />
       <Legenda itens={itens} />
     </Bloco>

@@ -1,6 +1,6 @@
 // Rótulos em português e cores dos selos (docs/PORTAL.md, "Regras de interface").
 // As classes do Tailwind ficam escritas por inteiro aqui para o Tailwind encontrá-las no build.
-import type { Canal, DecisaoHumana, Origem, Recomendacao, ResultadoGps, Status, Tipo } from './tipos'
+import type { Canal, DecisaoHumana, Etapa, Origem, Recomendacao, ResultadoGps, Status, StatusFiscalizacao, Tipo } from './tipos'
 
 export const ROTULO_TIPO: Record<Tipo, string> = {
   passou_direto: 'Não parou no ponto',
@@ -40,9 +40,10 @@ export const HEX_RESULTADO_GPS: Record<ResultadoGps, string> = {
 }
 
 export const ROTULO_STATUS: Record<Status, string> = {
-  recebida: 'Recebida',
-  verificando: 'Verificando',
-  aguardando_decisao: 'Aguardando decisão',
+  // as três primeiras são a mesma etapa para o servidor (ETAPAS.a_decidir)
+  recebida: 'A decidir',
+  verificando: 'A decidir',
+  aguardando_decisao: 'A decidir',
   procedente: 'Procedente',
   improcedente: 'Improcedente',
   arquivada: 'Arquivada',
@@ -50,12 +51,31 @@ export const ROTULO_STATUS: Record<Status, string> = {
 
 // Cores dos selos de status mapeadas para os tokens de tema.css.
 export const COR_STATUS: Record<Status, string> = {
-  recebida: 'bg-neutro-fundo text-neutro ring-neutro/30',
-  verificando: 'bg-marca-clara text-marca-escura ring-marca/30',
+  recebida: 'bg-alerta-fundo text-alerta ring-alerta/40',
+  verificando: 'bg-alerta-fundo text-alerta ring-alerta/40',
   aguardando_decisao: 'bg-alerta-fundo text-alerta ring-alerta/40',
   procedente: 'bg-sucesso-fundo text-sucesso ring-sucesso/30',
   improcedente: 'bg-perigo-fundo text-perigo ring-perigo/30',
   arquivada: 'bg-borda/50 text-neutro ring-neutro/30',
+}
+
+export const ROTULO_ETAPA: Record<Etapa, string> = {
+  a_decidir: 'A decidir',
+  procedente: 'Procedentes',
+  improcedente: 'Improcedentes',
+  arquivada: 'Arquivadas',
+}
+
+export const ROTULO_FISCALIZACAO: Record<StatusFiscalizacao, string> = {
+  pendente: 'Pendente',
+  em_campo: 'Em campo',
+  concluida: 'Concluída',
+}
+
+export const COR_FISCALIZACAO: Record<StatusFiscalizacao, string> = {
+  pendente: 'bg-alerta-fundo text-alerta ring-alerta/40',
+  em_campo: 'bg-marca-clara text-marca-escura ring-marca/30',
+  concluida: 'bg-sucesso-fundo text-sucesso ring-sucesso/30',
 }
 
 // A recomendação é um indício do agente, não um fato ("Evento não é fato").

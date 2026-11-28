@@ -129,6 +129,9 @@ export function LayoutServidor() {
           <NavLink to="/portal/denuncias" className={classeLink}>
             Denúncias
           </NavLink>
+          <NavLink to="/portal/fiscalizacao" className={classeLink}>
+            Fiscalização
+          </NavLink>
         </nav>
         <div className="ml-auto flex flex-wrap items-center gap-x-5 gap-y-1">
           <ToggleDemonstracao />

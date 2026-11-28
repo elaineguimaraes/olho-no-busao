@@ -6,6 +6,7 @@ import { ProvedorDemonstracao } from './components/ProvedorDemonstracao'
 import Chat from './pages/Chat'
 import ConsultaProtocolo from './pages/ConsultaProtocolo'
 import DetalheDenuncia from './pages/DetalheDenuncia'
+import Fiscalizacao from './pages/Fiscalizacao'
 import LandingPage from './pages/LandingPage'
 import ListaDenuncias from './pages/ListaDenuncias'
 import Login from './pages/Login'
@@ -45,6 +46,7 @@ const router = createBrowserRouter([
       { index: true, element: <Painel /> },
       { path: 'denuncias', element: <ListaDenuncias /> },
       { path: 'denuncias/:protocolo', element: <DetalheDenuncia /> },
+      { path: 'fiscalizacao', element: <Fiscalizacao /> },
     ],
   },
 ])
