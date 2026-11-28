@@ -1,12 +1,12 @@
 import { useQueryClient } from '@tanstack/react-query'
-import { useEffect, useState } from 'react'
-import { NavLink, Outlet, useLocation } from 'react-router-dom'
+import { useEffect, useState, type ReactNode } from 'react'
+import { Navigate, NavLink, Outlet, useLocation } from 'react-router-dom'
 import { EVENTO_TOKEN_RECUSADO } from '../api/cliente'
-import { gravarToken, lerToken } from '../lib/armazenamento'
-import { ModalToken } from './ModalToken'
 import { formatarRelogioRio } from '../lib/datas'
 import { useDemonstracao } from '../lib/demonstracao'
-
+import { useSessao } from '../lib/sessao'
+import { nomeDoServidor, supabase } from '../lib/supabase'
+import { Carregando } from './Estados'
 function Relogio() {
   const [agora, setAgora] = useState(() => new Date())
   useEffect(() => {
@@ -42,72 +42,113 @@ const classeLink = ({ isActive }: { isActive: boolean }) =>
       : 'text-marca-clara hover:bg-superficie/10 hover:text-texto-invertido'
   }`
 
-/** Todo o portal (menos o /chat do cidadão) exige o token do servidor: pede ao abrir e quando a API recusar. */
-function PortaoToken() {
-  const { pathname } = useLocation()
-  const queryClient = useQueryClient()
-  const [temToken, setTemToken] = useState(() => Boolean(lerToken()))
-  const [recusado, setRecusado] = useState(false)
-  useEffect(() => {
-    const aoRecusar = () => {
-      gravarToken(null)
-      setRecusado(true)
-      setTemToken(false)
-    }
-    window.addEventListener(EVENTO_TOKEN_RECUSADO, aoRecusar)
-    return () => window.removeEventListener(EVENTO_TOKEN_RECUSADO, aoRecusar)
-  }, [])
+function Cabecalho({ inicio, children }: { inicio: string; children: ReactNode }) {
   return (
-    <ModalToken
-      aberto={!temToken && !pathname.startsWith('/chat')}
-      tokenInvalido={recusado}
-      aoFechar={() => undefined}
-      aoSalvar={() => {
-        setTemToken(true)
-        setRecusado(false)
-        void queryClient.invalidateQueries()
-      }}
-    />
+    <header className="bg-marca-escura text-texto-invertido shadow">
+      <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-6 gap-y-2 px-4 py-3">
+        <NavLink to={inicio} className="inline-flex items-center rounded-cartao bg-superficie px-2.5 py-1 shadow-xs">
+          <img src="/marca/logo-horizontal.svg" alt="Olho no Busão" className="h-8 w-auto" />
+        </NavLink>
+        {children}
+      </div>
+    </header>
   )
 }
 
-export function Layout() {
+function Rodape() {
+  return (
+    <footer className="border-t border-borda bg-superficie">
+      <div className="mx-auto max-w-7xl px-4 py-3 text-xs text-texto-suave">
+        Olho no Busão · Saiba quando chega. Avise quando falha. · Projeto independente, não é canal oficial da
+        Prefeitura. · Dados abertos de GPS da SMTR (Prefeitura do Rio de Janeiro)
+      </div>
+    </footer>
+  )
+}
+
+/** Páginas do cidadão (/, /consulta, /chat, /login): sem login. */
+export function LayoutPublico() {
   return (
     <div className="flex min-h-screen flex-col">
-      <header className="bg-marca-escura text-texto-invertido shadow">
-        <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-6 gap-y-2 px-4 py-3">
-          <NavLink
-            to="/"
-            className="inline-flex items-center rounded-cartao bg-superficie px-2.5 py-1 shadow-xs"
-          >
-            <img src="/marca/logo-horizontal.svg" alt="Olho no Busão" className="h-8 w-auto" />
+      <Cabecalho inicio="/">
+        <nav className="flex flex-wrap gap-1">
+          <NavLink to="/" end className={classeLink}>
+            Início
           </NavLink>
-          <nav className="flex gap-1">
-            <NavLink to="/" end className={classeLink}>
-              Painel
-            </NavLink>
-            <NavLink to="/denuncias" className={classeLink}>
-              Denúncias
-            </NavLink>
-            <NavLink to="/chat" className={classeLink} title="Converse com o agente">
-              Chat
-            </NavLink>
-          </nav>
-          <div className="ml-auto flex flex-wrap items-center gap-x-5 gap-y-1">
-            <ToggleDemonstracao />
-            <Relogio />
-          </div>
+          <NavLink to="/consulta" className={classeLink}>
+            Consultar protocolo
+          </NavLink>
+          <NavLink to="/chat" className={classeLink}>
+            Chat
+          </NavLink>
+        </nav>
+        <div className="ml-auto">
+          <NavLink to="/portal" className={classeLink}>
+            Área do servidor
+          </NavLink>
         </div>
-      </header>
+      </Cabecalho>
       <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-6">
-        <PortaoToken />
         <Outlet />
       </main>
-      <footer className="border-t border-borda bg-superficie">
-        <div className="mx-auto max-w-7xl px-4 py-3 text-xs text-texto-suave">
-          Olho no Busão · Saiba quando chega. Avise quando falha. · GPS: SMTR, Prefeitura do Rio de Janeiro
+      <Rodape />
+    </div>
+  )
+}
+
+/** Área do servidor (/portal/...): exige login no Supabase Auth; sem sessão ou com 401 da API, vai para /login. */
+export function LayoutServidor() {
+  const { sessao, carregando } = useSessao()
+  const { pathname, search } = useLocation()
+  const queryClient = useQueryClient()
+
+  useEffect(() => {
+    const aoRecusar = () => void supabase?.auth.signOut()
+    window.addEventListener(EVENTO_TOKEN_RECUSADO, aoRecusar)
+    return () => window.removeEventListener(EVENTO_TOKEN_RECUSADO, aoRecusar)
+  }, [])
+
+  useEffect(() => {
+    if (!carregando && !sessao) queryClient.clear() // nada de dado de denúncia em cache sem sessão
+  }, [carregando, sessao, queryClient])
+
+  if (carregando) return <Carregando mensagem="Conferindo o acesso…" />
+  if (!sessao) return <Navigate to={`/login?volta=${encodeURIComponent(pathname + search)}`} replace />
+
+  async function sair() {
+    await supabase?.auth.signOut()
+  }
+
+  return (
+    <div className="flex min-h-screen flex-col">
+      <Cabecalho inicio="/portal">
+        <nav className="flex gap-1">
+          <NavLink to="/portal" end className={classeLink}>
+            Painel
+          </NavLink>
+          <NavLink to="/portal/denuncias" className={classeLink}>
+            Denúncias
+          </NavLink>
+        </nav>
+        <div className="ml-auto flex flex-wrap items-center gap-x-5 gap-y-1">
+          <ToggleDemonstracao />
+          <Relogio />
+          <span className="text-sm text-marca-clara" title="Servidor logado">
+            {nomeDoServidor(sessao)}
+          </span>
+          <button
+            type="button"
+            onClick={() => void sair()}
+            className="rounded-md px-3 py-1.5 text-sm font-medium text-marca-clara hover:bg-superficie/10 hover:text-texto-invertido"
+          >
+            Sair
+          </button>
         </div>
-      </footer>
+      </Cabecalho>
+      <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-6">
+        <Outlet />
+      </main>
+      <Rodape />
     </div>
   )
 }

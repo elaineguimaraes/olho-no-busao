@@ -4,8 +4,8 @@ import { Vazio } from '../components/Estados'
 export default function NaoEncontrado() {
   return (
     <Vazio mensagem="Página não encontrada.">
-      <Link to="/" className="text-blue-700 hover:underline">
-        Ir para o painel
+      <Link to="/" className="text-marca hover:underline">
+        Ir para o início
       </Link>
     </Vazio>
   )

@@ -11,7 +11,7 @@ import { Campo, Cartao, CartaoRecomendacao, CartaoVerificacao } from '../compone
 import { SeloDemonstracao, SeloGps, SeloOrigem, SeloStatus } from '../components/Selos'
 import { formatarDataRio } from '../lib/datas'
 
-// Detalhe (/denuncias/:protocolo), docs/PORTAL.md P0 3: relato, verificação do GPS, recomendação,
+// Detalhe (/portal/denuncias/:protocolo), docs/PORTAL.md P0 3: relato, verificação do GPS, recomendação,
 // decisão do servidor e histórico. Alerta do GPS (origem "gps") não tem cidadão por trás.
 
 function Relato({ d }: { d: DenunciaDetalhe }) {
@@ -99,7 +99,7 @@ export default function DetalheDenuncia() {
   return (
     <section>
       <Link
-        to="/denuncias"
+        to="/portal/denuncias"
         onClick={(e) => {
           // veio da lista: volta para ela com os mesmos filtros e a mesma página
           const idx = (window.history.state as { idx?: number } | null)?.idx ?? 0
@@ -118,7 +118,7 @@ export default function DetalheDenuncia() {
         ) : consulta.isError ? (
           ehErroApi(consulta.error) && consulta.error.naoEncontrado ? (
             <Vazio mensagem={`Não existe denúncia com o protocolo ${protocolo}.`}>
-              <Link to="/denuncias" className={`rounded text-sm font-medium text-marca hover:underline ${FOCO}`}>
+              <Link to="/portal/denuncias" className={`rounded text-sm font-medium text-marca hover:underline ${FOCO}`}>
                 Ver a lista de denúncias
               </Link>
             </Vazio>

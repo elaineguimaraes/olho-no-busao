@@ -1,11 +1,14 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { createBrowserRouter, RouterProvider } from 'react-router-dom'
 import { ehErroApi } from './api/cliente'
-import { Layout } from './components/Layout'
+import { LayoutPublico, LayoutServidor } from './components/Layout'
 import { ProvedorDemonstracao } from './components/ProvedorDemonstracao'
 import Chat from './pages/Chat'
+import ConsultaProtocolo from './pages/ConsultaProtocolo'
 import DetalheDenuncia from './pages/DetalheDenuncia'
+import LandingPage from './pages/LandingPage'
 import ListaDenuncias from './pages/ListaDenuncias'
+import Login from './pages/Login'
 import NaoEncontrado from './pages/NaoEncontrado'
 import Painel from './pages/Painel'
 
@@ -23,15 +26,25 @@ const queryClient = new QueryClient({
 })
 
 // Em produção, o Caddy precisa devolver index.html para rotas do portal (SPA fallback).
+// Público: página inicial, consulta de protocolo, chat e login. Área do servidor (/portal) exige login.
 const router = createBrowserRouter([
   {
-    element: <Layout />,
+    element: <LayoutPublico />,
     children: [
-      { path: '/', element: <Painel /> },
-      { path: '/denuncias', element: <ListaDenuncias /> },
-      { path: '/denuncias/:protocolo', element: <DetalheDenuncia /> },
+      { path: '/', element: <LandingPage /> },
+      { path: '/consulta', element: <ConsultaProtocolo /> },
       { path: '/chat', element: <Chat /> },
+      { path: '/login', element: <Login /> },
       { path: '*', element: <NaoEncontrado /> },
+    ],
+  },
+  {
+    path: '/portal',
+    element: <LayoutServidor />,
+    children: [
+      { index: true, element: <Painel /> },
+      { path: 'denuncias', element: <ListaDenuncias /> },
+      { path: 'denuncias/:protocolo', element: <DetalheDenuncia /> },
     ],
   },
 ])

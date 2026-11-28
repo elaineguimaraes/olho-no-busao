@@ -1,5 +1,5 @@
 // Filtros da lista de denúncias na URL (query string), para o link ser compartilhável
-// e para o ranking do painel abrir a lista já filtrada. Ex.: /denuncias?servico=483&status=aguardando_decisao
+// e para o ranking do painel abrir a lista já filtrada. Ex.: /portal/denuncias?servico=483&status=aguardando_decisao
 import { useCallback, useMemo } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { montarQuery } from '../api/cliente'
@@ -63,9 +63,9 @@ export function escreverFiltrosNaUrl(filtros: FiltrosDenuncias): URLSearchParams
   return new URLSearchParams(montarQuery(filtros))
 }
 
-/** Link para a lista já filtrada. Ex.: linkDenuncias({ servico: '483' }) → "/denuncias?servico=483". */
+/** Link para a lista já filtrada. Ex.: linkDenuncias({ servico: '483' }) → "/portal/denuncias?servico=483". */
 export function linkDenuncias(filtros: FiltrosDenuncias = {}): string {
-  return `/denuncias${montarQuery(filtros)}`
+  return `/portal/denuncias${montarQuery(filtros)}`
 }
 
 /** Forma canônica (chaves ordenadas, sem a página) para comparar dois conjuntos de filtros. */

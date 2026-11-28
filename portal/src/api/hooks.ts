@@ -3,6 +3,7 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { filtroDemonstracao, useDemonstracao } from '../lib/demonstracao'
 import {
+  consultarProtocolo,
   decidir,
   listarDenuncias,
   mapa,
@@ -27,6 +28,7 @@ export const chaves = {
   rankingLinhas: (f: FiltrosRanking) => ['painel', 'ranking-linhas', f] as const,
   rankingVeiculos: (f: FiltrosRanking) => ['painel', 'ranking-veiculos', f] as const,
   mapa: (f: FiltrosMapa) => ['painel', 'mapa', f] as const,
+  protocolo: (p: string) => ['protocolo', p] as const,
 }
 
 function useComDemonstracao<F extends FiltrosPainel>(filtros: F): F {
@@ -89,7 +91,7 @@ export function useMapa(filtros: FiltrosMapa = {}) {
 
 /**
  * POST /api/denuncias/{protocolo}/decisao.
- * Em erro, use `ehErro401(mutation.error)` (cliente.ts) para abrir o ModalToken e tentar de novo.
+ * 401 (sessão expirada): o cliente dispara EVENTO_TOKEN_RECUSADO e a área do servidor manda para /login.
  * Em sucesso, grava o detalhe devolvido no cache e invalida lista, detalhe, resumo e rankings.
  */
 export function useDecidir(protocolo: string) {
@@ -103,5 +105,14 @@ export function useDecidir(protocolo: string) {
         qc.invalidateQueries({ queryKey: chaves.painel() }), // resumo (concordância), rankings, mapa
       ])
     },
+  })
+}
+
+/** Consulta pública do protocolo (cidadão, sem login). Só busca quando houver protocolo. */
+export function useConsultaProtocolo(protocolo: string) {
+  return useQuery({
+    queryKey: chaves.protocolo(protocolo),
+    queryFn: ({ signal }) => consultarProtocolo(protocolo, signal),
+    enabled: protocolo.length > 0,
   })
 }

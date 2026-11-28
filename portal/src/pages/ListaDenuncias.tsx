@@ -7,7 +7,7 @@ import { Carregando, Erro, Vazio } from '../components/Estados'
 import { useDemonstracao } from '../lib/demonstracao'
 import { POR_PAGINA_PADRAO, useFiltrosDenunciasUrl } from '../lib/filtrosUrl'
 
-// Lista de denúncias (/denuncias), docs/PORTAL.md P0 2. Filtros na URL; atualiza sozinha a cada 15 s.
+// Lista de denúncias (/portal/denuncias), docs/PORTAL.md P0 2. Filtros na URL; atualiza sozinha a cada 15 s.
 
 const ORDEM_PADRAO = '-criada_em'
 

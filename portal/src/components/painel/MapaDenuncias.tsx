@@ -79,7 +79,7 @@ export default function MapaDenuncias() {
                 >
                   <Popup>
                     <div className="space-y-1 text-sm">
-                      <Link to={`/denuncias/${encodeURIComponent(p.protocolo)}`} className="font-mono font-semibold text-marca">
+                      <Link to={`/portal/denuncias/${encodeURIComponent(p.protocolo)}`} className="font-mono font-semibold text-marca">
                         {p.protocolo}
                       </Link>
                       <div>{ROTULO_TIPO[p.tipo]}</div>

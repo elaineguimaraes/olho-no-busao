@@ -157,6 +157,12 @@ export interface NovaDecisao {
 }
 
 /** Erro padrão da API: {"detail": ...}. No 422 do FastAPI, detail é uma lista. */
+/** GET /api/protocolo/{protocolo} (público): só a situação, nenhum outro dado da denúncia. */
+export interface ProtocoloPublico {
+  protocolo: string
+  status: Status
+}
+
 export interface CorpoErro {
   detail: string | unknown[]
 }

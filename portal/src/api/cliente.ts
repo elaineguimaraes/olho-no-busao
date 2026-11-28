@@ -1,5 +1,5 @@
 // ÚNICO ponto de acesso à API. Nenhuma tela chama fetch diretamente.
-import { lerToken } from '../lib/armazenamento'
+import { tokenDaSessao } from '../lib/supabase'
 import type {
   CorpoErro,
   DenunciaDetalhe,
@@ -11,6 +11,7 @@ import type {
   NovaDecisao,
   PaginaDenuncias,
   PontoMapa,
+  ProtocoloPublico,
   RankingLinha,
   RankingVeiculo,
   RespostaChat,
@@ -33,7 +34,7 @@ export class ErroApi extends Error {
     this.detail = detail
   }
 
-  /** 401: sem token ou token inválido. O portal deve abrir o ModalToken. */
+  /** 401: sem login ou sessão expirada. A área do servidor manda para /login. */
   get semAutorizacao(): boolean {
     return this.status === 401
   }
@@ -55,7 +56,7 @@ function mensagemDeErro(status: number, detail: CorpoErro['detail'] | null): str
   if (typeof detail === 'string' && detail) return detail
   if (status === 0 || status === 502 || status === 503 || status === 504)
     return 'Não foi possível falar com a API. O backend está rodando?'
-  if (status === 401) return 'Token do servidor ausente ou inválido.'
+  if (status === 401) return 'Sessão expirada. Entre de novo.'
   if (status === 404) return 'Não encontrado.'
   if (status === 422) return 'Dados inválidos.'
   if (status >= 500) return `Erro ${status} no servidor da API.`
@@ -88,12 +89,12 @@ interface OpcoesRequisicao extends RequestInit {
   params?: object
 }
 
-/** Disparado quando uma leitura volta 401: o Layout abre o pedido de token (PortaoToken). */
+/** Disparado quando a API recusa o token (401): a área do servidor encerra a sessão e manda para /login. */
 export const EVENTO_TOKEN_RECUSADO = 'olho:token-recusado'
 
-/** Cabeçalho do token do servidor: todas as rotas do portal exigem (docs/API.md, Autenticação). */
-function cabecalhoToken(): Record<string, string> {
-  const token = lerToken()
+/** Authorization com o access_token do Supabase Auth (docs/API.md, Autenticação). Sem login, nada. */
+async function cabecalhoToken(): Promise<Record<string, string>> {
+  const token = await tokenDaSessao()
   return token ? { Authorization: `Bearer ${token}` } : {}
 }
 
@@ -103,7 +104,7 @@ async function requisitar<T>(caminho: string, opcoes: OpcoesRequisicao = {}): Pr
   try {
     resp = await fetch(urlApi(caminho, params), {
       ...resto,
-      headers: { Accept: 'application/json', ...cabecalhoToken(), ...headers },
+      headers: { Accept: 'application/json', ...(await cabecalhoToken()), ...headers },
     })
   } catch (e) {
     // cancelamento pelo TanStack Query não é erro de rede
@@ -119,8 +120,7 @@ async function requisitar<T>(caminho: string, opcoes: OpcoesRequisicao = {}): Pr
     } catch {
       // corpo não é JSON (ex.: proxy do Vite sem backend devolve texto)
     }
-    const leitura = !resto.method || resto.method === 'GET'
-    if (resp.status === 401 && leitura) window.dispatchEvent(new Event(EVENTO_TOKEN_RECUSADO))
+    if (resp.status === 401) window.dispatchEvent(new Event(EVENTO_TOKEN_RECUSADO))
     throw new ErroApi(resp.status, detail)
   }
   return (await resp.json()) as T
@@ -138,13 +138,11 @@ export function obterDenuncia(protocolo: string, signal?: AbortSignal): Promise<
   return requisitar(`/api/denuncias/${encodeURIComponent(protocolo)}`, { signal })
 }
 
-/** POST /api/denuncias/{protocolo}/decisao. Requer token; 401 → abrir o ModalToken. */
+/** POST /api/denuncias/{protocolo}/decisao. Requer login; o operador gravado é o servidor logado. */
 export function decidir(protocolo: string, corpo: NovaDecisao): Promise<DenunciaDetalhe> {
-  const token = lerToken()
-  if (!token) return Promise.reject(new ErroApi(401, null))
   return requisitar(`/api/denuncias/${encodeURIComponent(protocolo)}/decisao`, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+    headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(corpo),
   })
 }
@@ -179,7 +177,7 @@ export function urlExportacao(arquivo: 'eventos' | 'decisoes'): string {
 
 /** Baixa o CSV com o token (um link simples não manda o cabeçalho Authorization). */
 export async function baixarExportacao(arquivo: 'eventos' | 'decisoes'): Promise<void> {
-  const resp = await fetch(urlExportacao(arquivo), { headers: cabecalhoToken() })
+  const resp = await fetch(urlExportacao(arquivo), { headers: await cabecalhoToken() })
   if (!resp.ok) {
     if (resp.status === 401) window.dispatchEvent(new Event(EVENTO_TOKEN_RECUSADO))
     throw new ErroApi(resp.status, null)
@@ -190,6 +188,11 @@ export async function baixarExportacao(arquivo: 'eventos' | 'decisoes'): Promise
   a.download = `${arquivo}.csv`
   a.click()
   URL.revokeObjectURL(url)
+}
+
+/** GET /api/protocolo/{protocolo} (público): só protocolo e situação. 404 se não existir. */
+export function consultarProtocolo(protocolo: string, signal?: AbortSignal): Promise<ProtocoloPublico> {
+  return requisitar(`/api/protocolo/${encodeURIComponent(protocolo)}`, { signal })
 }
 
 /** POST /api/chat (público, sem token). 400/422 entrada inválida; 503 atendente indisponível. */

@@ -71,12 +71,12 @@ export function TabelaDenuncias({ itens, ordem, aoOrdenarOcorrencia }: Props) {
           {itens.map((d) => (
             <tr
               key={d.protocolo}
-              onClick={() => navegar(`/denuncias/${encodeURIComponent(d.protocolo)}`)}
+              onClick={() => navegar(`/portal/denuncias/${encodeURIComponent(d.protocolo)}`)}
               className="cursor-pointer hover:bg-marca-clara/40"
             >
               <td className={`${TD} whitespace-nowrap`}>
                 <Link
-                  to={`/denuncias/${encodeURIComponent(d.protocolo)}`}
+                  to={`/portal/denuncias/${encodeURIComponent(d.protocolo)}`}
                   onClick={(e) => e.stopPropagation()}
                   className={`rounded font-mono font-medium text-marca hover:underline ${FOCO}`}
                 >

@@ -1,6 +1,5 @@
 // Acesso ao localStorage com try/catch (modo privado ou storage bloqueado não podem quebrar a tela).
 
-export const CHAVE_TOKEN = 'portal_token'
 export const CHAVE_OPERADOR = 'portal_operador'
 export const CHAVE_DEMONSTRACAO = 'portal_incluir_demonstracao'
 
@@ -21,7 +20,5 @@ export function gravarLocal(chave: string, valor: string | null): void {
   }
 }
 
-export const lerToken = () => lerLocal(CHAVE_TOKEN)
-export const gravarToken = (token: string | null) => gravarLocal(CHAVE_TOKEN, token)
 export const lerOperador = () => lerLocal(CHAVE_OPERADOR)
 export const gravarOperador = (nome: string | null) => gravarLocal(CHAVE_OPERADOR, nome)

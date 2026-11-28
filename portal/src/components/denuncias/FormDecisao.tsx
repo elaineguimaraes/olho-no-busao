@@ -1,5 +1,6 @@
 // Ação do servidor no detalhe (docs/PORTAL.md, P0 3): aceitar, rejeitar ou ajustar a recomendação.
-// POST /api/denuncias/{protocolo}/decisao exige token: sem token ou 401 → ModalToken e reenvio.
+// POST /api/denuncias/{protocolo}/decisao exige login: o operador gravado é o servidor logado (Supabase Auth).
+// 401 (sessão expirada): o cliente avisa a área do servidor, que manda para /login.
 import { useState, type FormEvent } from 'react'
 import { ehErro401 } from '../../api/cliente'
 import { useDecidir } from '../../api/hooks'
@@ -11,11 +12,10 @@ import {
   type Recomendacao,
   type ResultadoFinal,
 } from '../../api/tipos'
-import { gravarOperador, lerOperador, lerToken } from '../../lib/armazenamento'
-import { ModalToken } from '../ModalToken'
+import { useSessao } from '../../lib/sessao'
+import { nomeDoServidor } from '../../lib/supabase'
 import { FOCO } from './formatos'
 
-const MAX_OPERADOR = 80
 const MAX_OBSERVACAO = 1000
 const CLASSE_CAMPO = `mt-1 block w-full rounded-md border border-borda bg-superficie px-3 py-2 text-base text-texto ${FOCO}`
 
@@ -38,11 +38,9 @@ export function FormDecisao({ protocolo, recomendacao, jaDecidida }: Props) {
   const [modo, setModo] = useState<DecisaoHumana | null>(null)
   const [ajuste, setAjuste] = useState<ResultadoFinal | null>(null)
   const [observacao, setObservacao] = useState('')
-  const [operador, setOperador] = useState(() => lerOperador() ?? '')
+  const operador = nomeDoServidor(useSessao().sessao)
   const [erroLocal, setErroLocal] = useState<string | null>(null)
   const [sucesso, setSucesso] = useState<ResultadoFinal | null>(null)
-  const [modal, setModal] = useState<{ aberto: boolean; invalido: boolean }>({ aberto: false, invalido: false })
-  const [pendente, setPendente] = useState<NovaDecisao | null>(null)
 
   const recConclusiva = recomendacao === 'procedente' || recomendacao === 'improcedente' ? recomendacao : null
   const resultado: ResultadoFinal | null =
@@ -52,21 +50,13 @@ export function FormDecisao({ protocolo, recomendacao, jaDecidida }: Props) {
   function enviar(corpo: NovaDecisao) {
     setErroLocal(null)
     setSucesso(null)
-    const tinhaToken = !!lerToken()
     mutacao.mutate(corpo, {
       onSuccess: () => {
-        setPendente(null)
         setSucesso(corpo.resultado_final)
         setModo(null)
         setAjuste(null)
         setObservacao('')
         setAberto(false)
-      },
-      onError: (erro) => {
-        if (ehErro401(erro)) {
-          setPendente(corpo)
-          setModal({ aberto: true, invalido: tinhaToken })
-        }
       },
     })
   }
@@ -76,9 +66,8 @@ export function FormDecisao({ protocolo, recomendacao, jaDecidida }: Props) {
     const nome = operador.trim()
     const obs = observacao.trim()
     if (!modo || !resultado) return setErroLocal('Escolha aceitar, rejeitar ou ajustar e o resultado final.')
-    if (!nome) return setErroLocal('Informe o seu nome (servidor).')
+    if (!nome) return setErroLocal('Sessão sem identificação. Saia e entre de novo.')
     if (observacaoObrigatoria && !obs) return setErroLocal('Ao ajustar, escreva uma observação explicando a decisão.')
-    gravarOperador(nome)
     enviar({ decisao_humana: modo, resultado_final: resultado, operador: nome, observacao: obs })
   }
 
@@ -191,18 +180,9 @@ export function FormDecisao({ protocolo, recomendacao, jaDecidida }: Props) {
             />
           </label>
 
-          <label className="block text-sm font-medium text-texto">
-            Seu nome (servidor)
-            <input
-              type="text"
-              required
-              maxLength={MAX_OPERADOR}
-              placeholder="Ex.: Ana (SMTR)"
-              value={operador}
-              onChange={(e) => setOperador(e.target.value)}
-              className={CLASSE_CAMPO}
-            />
-          </label>
+          <p className="text-sm text-texto-suave">
+            Registrada em nome de <strong className="text-texto">{operador || '—'}</strong> (servidor logado).
+          </p>
 
           {modo && resultado && (
             <p className="rounded-md bg-fundo px-3 py-2 text-sm text-texto">
@@ -240,16 +220,6 @@ export function FormDecisao({ protocolo, recomendacao, jaDecidida }: Props) {
           </div>
         </form>
       )}
-
-      <ModalToken
-        aberto={modal.aberto}
-        tokenInvalido={modal.invalido}
-        aoFechar={() => setModal({ aberto: false, invalido: false })}
-        aoSalvar={(nome) => {
-          setOperador(nome)
-          if (pendente) enviar({ ...pendente, operador: nome })
-        }}
-      />
     </section>
   )
 }
