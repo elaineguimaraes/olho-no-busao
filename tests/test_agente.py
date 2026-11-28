@@ -201,9 +201,18 @@ def test_registrar_denuncia_sem_gtfs_ainda_grava(session, monkeypatch, agendadas
 def test_consultar_protocolo_sem_dado_pessoal(session, gtfs_sintetico, agendadas):
     prot = ferramentas.registrar_denuncia(tipo="demora", servico="999", descricao="relato")["protocolo"]
     r = ferramentas.consultar_protocolo(prot.lower())
-    assert r["protocolo"] == prot and r["status"] == "recebida" and r["criada_em"].endswith("Z")
-    assert set(r) == {"protocolo", "tipo", "servico", "criada_em", "status", "resultado_gps", "decisao"}
+    assert r == {"protocolo": prot, "status": "recebida"}   # só a situação, nenhum outro dado da denúncia
     assert "erro" in ferramentas.consultar_protocolo("FO-NAOTEM")
+
+
+def test_consultar_protocolo_recusa_formato_e_injecao(session):
+    for entrada in ("FO-ABC' OR '1'='1", "%", "FO-%", "*", "1; DROP TABLE denuncia", "ev-0001", "", None):
+        assert "erro" in ferramentas.consultar_protocolo(entrada)
+
+
+def test_prompt_tem_regras_de_seguranca():
+    p = atendimento.SISTEMA
+    assert "Nunca informe dados de denúncias" in p and "SQL" in p and "190" in p
 
 
 def test_executar_nunca_levanta(monkeypatch):
