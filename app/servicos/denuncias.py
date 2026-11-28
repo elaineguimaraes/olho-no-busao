@@ -13,6 +13,7 @@ from app.schemas import (
     DecisaoEntrada, DenunciaDetalhe, DenunciaEntrada, DenunciaResumo, PaginaDenuncias, PontoMapa,
 )
 from app.servicos.tempo import agora_utc_naive, para_utc_naive
+from app.whatsapp.privacidade import remover_contatos
 
 POR_PAGINA_MAX = 200
 LIMITE_MAPA = 2000
@@ -172,7 +173,7 @@ def criar_denuncia(session: Session, dados: DenunciaEntrada | dict) -> Denuncia:
         criada_em=agora,
         canal=dados.canal,
         tipo=dados.tipo,
-        descricao=dados.descricao,
+        descricao=remover_contatos(dados.descricao),  # anonimato: nada de telefone/e-mail no relato
         servico=dados.servico,
         id_veiculo=dados.id_veiculo,
         ocorrido_em=para_utc_naive(dados.ocorrido_em) if dados.ocorrido_em else agora,

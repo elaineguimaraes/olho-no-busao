@@ -28,3 +28,18 @@ def mascarar_texto(texto: str | None) -> str:
     if not texto:
         return ""
     return _SEQUENCIA_LONGA.sub(lambda m: mascarar_telefone(m.group()), texto)
+
+
+# Telefone escrito de qualquer jeito: +55 (21) 99999-1234, 21 99999 1234, 21.99999.1234 (8+ dígitos no total)
+_TELEFONE_LIVRE = re.compile(r"\+?\d[\d\s().\-]{6,}\d")
+_EMAIL = re.compile(r"[\w.+-]+@[\w-]+\.[\w.-]+")
+
+
+def remover_contatos(texto: str | None) -> str:
+    """Remove telefones e e-mails de texto livre que vai para o banco (relato do cidadão)."""
+    if not texto:
+        return ""
+    texto = _EMAIL.sub("[e-mail removido]", texto)
+    return _TELEFONE_LIVRE.sub(
+        lambda m: "[número removido]" if len(_NAO_DIGITO.sub("", m.group())) >= 8 else m.group(), texto
+    )
