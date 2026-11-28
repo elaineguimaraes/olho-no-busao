@@ -217,6 +217,8 @@ def detectar_desvios(gtfs: Gtfs, gps: dict[str, list[Registro]], instantes: Iter
 
 
 def sem_tracado_por_linha(gtfs: Gtfs, gps: dict[str, list[Registro]]) -> dict[str, float]:
+    """Fração de ônibus da linha sem traçado válido no GPS recebido. Trava de qualidade: só suprime linhas
+    (nunca cria evento). No eventos.csv histórico usa o dia todo; ao vivo, só a janela já recebida (< T)."""
     tot, sem = collections.Counter(), collections.Counter()
     for regs in gps.values():
         servico = next((r.servico for r in regs if r.servico), "")

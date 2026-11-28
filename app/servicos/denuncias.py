@@ -177,8 +177,9 @@ def criar_denuncia(session: Session, dados: DenunciaEntrada | dict) -> Denuncia:
         servico=dados.servico,
         id_veiculo=dados.id_veiculo,
         ocorrido_em=para_utc_naive(dados.ocorrido_em) if dados.ocorrido_em else agora,
-        latitude=dados.latitude,
-        longitude=dados.longitude,
+        # 3 casas (~110 m): basta para o mapa e não guarda a posição exata de quem denunciou
+        latitude=None if dados.latitude is None else round(dados.latitude, 3),
+        longitude=None if dados.longitude is None else round(dados.longitude, 3),
         stop_id=dados.stop_id,
         stop_name=dados.stop_name,
         status=StatusDenuncia.recebida,

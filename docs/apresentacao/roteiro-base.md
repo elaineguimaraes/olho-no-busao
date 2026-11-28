@@ -1,6 +1,6 @@
 # Olho no Busão · Apresentação base (versão 1)
 
-Para a designer montar a apresentação final, que será projetada. Pitch de **6 minutos** (cerca de 5min40 de fala, com folga), com 13 slides. A identidade visual está em `docs/IDENTIDADE.md`. **Todo número usado aqui está em `docs/apresentacao/numeros.md`, com fonte.**
+Para a designer montar a apresentação final, que será projetada. Pitch de **6 minutos**. **Fala no máximo 5min30**: o roteiro soma cerca de 5min40, então corte 10 s (sugestão: slide 12), com 13 slides. A identidade visual está em `docs/IDENTIDADE.md`. **Todo número usado aqui está em `docs/apresentacao/numeros.md`, com fonte.**
 
 - **Números marcados `[A PREENCHER]` só entram com o valor real medido.** Nunca invente nem arredonde para cima: os jurados conferem.
 - **Não use** brasão, logotipo ou cores da Prefeitura, nem o nome "1746". Não somos canal oficial.
@@ -54,7 +54,7 @@ Duas colunas: **Para o cidadão** e **Para a Prefeitura**. Cada item leva um sel
 | Verificação automática de cada denúncia pelo GPS, com selo | **[STATUS]** |
 | Recomendação da IA e decisão do servidor registrada | **[STATUS]** |
 | Painel e ranking das linhas e dos ônibus mais denunciados | **[STATUS]** |
-| **Detector de problemas mesmo sem denúncia:** ônibus em comboio, buraco de intervalo, atraso, desvio e viagem que não saiu | **[STATUS]** |
+| **Detector de problemas mesmo sem denúncia:** ônibus em comboio, buraco de intervalo e desvio (539 eventos no sábado 21/11) | **[STATUS]** |
 | **Regularidade de cada linha medida pelo GPS** (intervalo real × planejado; frota na rua × frota prevista) | **[STATUS]** |
 | Exportação dos eventos e das decisões | **[STATUS]** |
 
@@ -64,7 +64,7 @@ Duas colunas: **Para o cidadão** e **Para a Prefeitura**. Cada item leva um sel
 
 ## 6. Demonstração: previsão de chegada (35 s)
 - O cidadão manda a localização, recebe o ponto mais próximo e as linhas, e a previsão: "Seu 483 chega em 4 min".
-- *Visual:* print ou vídeo curto do WhatsApp real. **[A PREENCHER: print da demo]**
+- **Demo ao vivo** (a rubrica pede), com print de reserva caso a rede caia. **[A PREENCHER: print de reserva]**
 
 ## 7. Demonstração: denúncia anônima (35 s)
 - "O 629 passou direto no meu ponto". O agente confirma a linha, o local e o horário, sugere o ônibus provável pelo GPS e gera o protocolo `FO-XXXXXX`.
@@ -95,7 +95,7 @@ Duas colunas: **Para o cidadão** e **Para a Prefeitura**. Cada item leva um sel
 | Nível da SMTR | Meta da Prefeitura | Nosso resultado |
 | --- | --- | --- |
 | 1. Previsão de chegada | 90% dos casos com erro de até 2 min | **78,6%** nos 5 exemplos oficiais (3.295 de 4.193 pedidos com resposta conhecida; linha de base oficial nos mesmos exemplos: de 26,1% a 46,9%). 100% dos 42.480 pedidos do caso principal respondidos |
-| 2. Detector de eventos | Alerta em até 2 min | **[A PREENCHER]** eventos com evidência |
+| 2. Detector de eventos | Alerta em até 2 min | **539** eventos candidatos com evidência (231 comboios, 182 buracos, 126 desvios) no sábado 21/11 |
 | 3. Triagem com humano | 85% de concordância IA × operador | **[A PREENCHER]**% |
 
 - *Sobre o 78,6%:* validação honesta. O motor foi calibrado só com outros sábados (07 e 14/11), sem o dia avaliado (21/11). A nota dos casos principal e adicional é calculada pelos jurados: não cite número para eles.
