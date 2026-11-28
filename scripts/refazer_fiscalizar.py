@@ -28,10 +28,12 @@ def main() -> None:
                 continue
             v = s.exec(select(Verificacao).where(Verificacao.denuncia_id == den.id)
                        .order_by(Verificacao.criada_em.desc(), Verificacao.id.desc())).first()
-            if not v or getattr(v.resultado_gps, "value", v.resultado_gps) != "nao_verificavel" \
-                    or v.recomendacao == Recomendacao.fiscalizar:
+            gps = getattr(v.resultado_gps, "value", v.resultado_gps) if v else None
+            tipo = getattr(den.tipo, "value", den.tipo)
+            if not v or v.recomendacao == Recomendacao.fiscalizar \
+                    or (gps != "nao_verificavel" and tipo not in ("lotacao", "conservacao", "conduta")):
                 continue
-            achado = regras.Achado("nao_verificavel", v.confianca_detector or 1.0, v.evidencia or "",
+            achado = regras.Achado(gps, v.confianca_detector or 1.0, v.evidencia or "",
                                    modelo=v.modelo_detector or "regras-gps-v1")
             nova = gravar_triagem(s, den, achado)
             print(f"{den.protocolo}: {getattr(nova.recomendacao, 'value', nova.recomendacao)} ({nova.modelo_triagem})")
