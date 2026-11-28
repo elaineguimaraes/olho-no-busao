@@ -2,7 +2,7 @@
 
 **Saiba quando chega. Avise quando falha.**
 
-O cidadão pergunta pelo WhatsApp quando o próximo ônibus chega ao ponto mais perto, ou denuncia um ônibus de forma **anônima**. Cada denúncia é **conferida automaticamente pelo GPS da SMTR** antes de chegar ao servidor da Prefeitura, que decide no portal.
+O cidadão pergunta pelo WhatsApp ou pelo chat do site quando o próximo ônibus chega ao ponto mais perto, ou denuncia um ônibus de forma **anônima**. Cada denúncia é **conferida automaticamente pelo GPS da SMTR** (Secretaria Municipal de Transportes) antes de chegar ao servidor da Prefeitura, que decide no portal. O GPS também acha problemas sozinho, mesmo sem denúncia.
 
 | | |
 | --- | --- |
@@ -15,36 +15,92 @@ O cidadão pergunta pelo WhatsApp quando o próximo ônibus chega ao ponto mais 
 
 Fonte dos dados de mobilidade: **SMTR, Prefeitura do Rio de Janeiro**.
 
+## Teste em 3 passos (jurado)
+
+1. Abra **[PREENCHER: https://.../chat]**, toque em "Quando chega meu ônibus?" e depois em "Enviar minha localização". O atendente mostra o ponto mais perto, as linhas e quando chega o próximo ônibus.
+2. No mesmo chat, escreva "O 629 passou direto no meu ponto agora", responda o que ele perguntar, confirme e anote o protocolo (`FO-XXXXXX`).
+3. Abra o portal **[PREENCHER: https://...]**, vá em **Denúncias**, procure o seu protocolo e veja o que o GPS achou, a recomendação da IA e o botão de decisão.
+
+O passo a passo completo está em [Como testar](#como-testar-jurado).
+
 ## Problema
 
-- **Passageiro:** no ponto, não sabe quando o próximo ônibus chega. Quando o ônibus passa direto, demora ou desvia, reclamar dá trabalho (ligação, formulário, identificação) e a reclamação chega solta, sem prova.
-- **Servidor da SMTR (fiscalização):** recebe relatos sem evidência e só consegue apurar depois, cruzando o GPS manualmente. Não sabe quais denúncias priorizar.
-- A cidade **já sabe onde cada ônibus está** (GPS da frota), mas não cruza isso com o que o passageiro vive. [PREENCHER: custo em tempo ou dinheiro, com fonte]
+- **Passageiro:** cerca de **3 milhões de passageiros por dia** usam o transporte municipal do Rio, e no ponto não há informação de quando o próximo ônibus chega (SMTR, `data/builders-day-rio/mobilidade/README.md`, "A dor da cidade"). Quando o ônibus passa direto, demora ou desvia, reclamar dá trabalho (ligação, formulário, identificação) e a reclamação chega solta, sem prova.
+- **Servidor da SMTR (fiscalização):** recebe relatos sem evidência e não sabe quais priorizar. A cidade **já sabe onde cada ônibus está** (GPS da frota), mas não cruza isso com o que o passageiro vive.
+- **Como se resolve hoje:** "Atrasos, viagens que não saíram e desvios de itinerário só são apurados horas depois ou no dia seguinte. Enquanto isso, o passageiro e os aplicativos continuam vendo o horário de tabela, mesmo quando ele já não vale." (mesmo documento oficial do desafio).
+- **Quanto custa:** o custo é o tempo perdido no ponto, multiplicado por milhões de viagens por dia, e problemas de serviço apurados tarde demais para corrigir. [PREENCHER: custo em tempo ou dinheiro, só com fonte pública]
 
 ## Resumo da solução
 
-1. **Previsão de chegada:** o cidadão manda a localização, o agente acha o ponto mais próximo (GTFS), as linhas que passam ali e prevê a chegada dos próximos ônibus pelo GPS.
-2. **Denúncia anônima:** o agente pergunta só o que falta (linha, local, hora, tipo), identifica o ônibus provável pelo GPS ("foi o D53622?"), confirma e registra com protocolo. Nenhum dado do cidadão é gravado.
-3. **Verificação:** regras sobre o GPS (`regras-gps-v1`) calculam a evidência; um segundo modelo, de linguagem e diferente, avalia e recomenda.
-4. **Decisão humana:** o servidor vê a evidência e a recomendação no portal e decide. A decisão fica registrada e exportada em `decisoes.csv`.
+1. **Previsão de chegada:** o cidadão manda a localização, o atendente acha o ponto mais próximo (pelo GTFS, o arquivo público de linhas, pontos e horários), as linhas que passam ali e prevê a chegada dos próximos ônibus pelo GPS.
+2. **Denúncia anônima:** o atendente pergunta só o que falta (linha, local, hora, tipo), identifica o ônibus provável pelo GPS ("foi o D53622?"), confirma e registra com protocolo. Nenhum dado do cidadão é gravado.
+3. **Verificação:** regras sobre o GPS (`regras-gps-v1`) calculam a evidência; um segundo modelo, de linguagem e de outra natureza, avalia e recomenda.
+4. **Detector sem denúncia:** as mesmas regras varrem o GPS da frota e acham comboios, buracos de intervalo e desvios. Os alertas de maior confiança entram na mesma fila de triagem.
+5. **Decisão humana:** o servidor vê a evidência e a recomendação no portal e decide. A decisão fica registrada e exportada em `decisoes.csv`.
+
+## Funcionalidades
+
+Situação às 14h10, conferida no código. **Pronto** = funciona e tem teste automatizado. **Próximo passo** = ideia para depois do hackathon, não está feito.
+
+### Para o cidadão
+
+| # | Funcionalidade | Situação |
+| --- | --- | --- |
+| 1 | Previsão de chegada no ponto mais perto (GPS ao vivo da SMTR projetado no trajeto da linha + tempo típico de cada trecho) | Pronto |
+| 2 | Denúncia anônima em conversa: passou direto, demora, não passou, desvio, velocidade, lotação, conservação, conduta. Gera protocolo `FO-XXXXXX` | Pronto |
+| 3 | Identificação automática do ônibus pelo GPS ("Foi o D53622?"): o cidadão não precisa saber o número do carro | Pronto |
+| 4 | Acompanhar a denúncia pelo protocolo (recebida, em verificação, aguardando decisão, procedente, improcedente) | Pronto |
+| 5 | Chat no site (`/chat`): o mesmo atendente do WhatsApp, sem cadastro e sem app, com botão "Enviar minha localização" e sugestões prontas | Pronto |
+| 6 | "Me avise quando o ônibus estiver chegando" | Próximo passo |
+
+### Para a Prefeitura (portal do servidor)
+
+| # | Funcionalidade | Situação |
+| --- | --- | --- |
+| 7 | Verificação automática de cada denúncia pelo GPS: GPS confirma o relato, sem evidência, inconclusivo ou não verificável | Pronto |
+| 8 | Recomendação de uma segunda IA (procedente, improcedente ou inconclusiva, com justificativa) e decisão do servidor (aceitar, rejeitar ou ajustar), registrada com nome e horário | Pronto |
+| 9 | Detector de problemas sem denúncia: comboio, buraco de intervalo e desvio de trajeto, cada um com evidência e grau de confiança | Pronto |
+| 10 | Alertas do GPS triados pela IA e decididos pelo servidor, na mesma fila das denúncias, com o selo "Alerta do GPS" e filtro por origem (cidadão ou GPS) | Pronto |
+| 11 | Painel e ranking: denúncias por tipo, horário e situação; linhas e ônibus mais denunciados, com quantas o GPS confirmou (só denúncias de cidadãos, alertas não inflam o ranking) | Pronto |
+| 12 | Exportação de eventos e decisões em CSV no formato do desafio (dados de demonstração nunca entram) | Pronto |
+| 13 | Mapa das denúncias e botões de exportação no painel | Em construção (hoje à tarde); se não entrar no deploy, fica como próximo passo |
+| 14 | Regularidade de cada linha (intervalo real × programado, frota na rua × prevista) | Próximo passo |
+
+O detector **não** identifica "atraso" nem "viagem que não saiu" (dois tipos citados no desafio): ficaram fora.
 
 ## Como testar (jurado)
 
-[PREENCHER: confirmar cada passo no deploy final]
+### Chat web (o caminho mais simples)
 
-**Chat web (mesmo agente do WhatsApp, sem cadastro):** abra [PREENCHER: https://.../chat].
+Abra **[PREENCHER: https://.../chat]**. É o mesmo atendente do WhatsApp, sem cadastro.
 
-- *Previsão:* envie "Quando passa o ônibus no ponto perto da Praça Saens Peña?" (ou compartilhe a localização). Confira o ponto encontrado, as linhas e o horário previsto.
-- *Denúncia:* envie "O 629 passou direto no meu ponto agora". Responda o que o agente perguntar, confirme e anote o protocolo (`FO-XXXXXX`).
+- **Previsão:** toque em "Quando chega meu ônibus?" e depois em "Enviar minha localização" (o navegador pede permissão). Confira o ponto encontrado, a distância, as linhas e em quantos minutos chega o próximo ônibus. Se você não estiver no Rio, o ponto "mais perto" vai ficar longe; nesse caso escreva uma coordenada da cidade, por exemplo "Estou em -22.9246, -43.2322" (região da Praça Saens Peña).
+- **Denúncia:** escreva "O 629 passou direto no meu ponto agora". Responda o que o atendente perguntar (ponto, horário). Ele pode sugerir o ônibus provável pelo GPS ("foi o ...?"). Ele mostra um resumo e só registra depois do seu "sim". Anote o protocolo (`FO-XXXXXX`).
+- **Acompanhar:** toque em "Consultar protocolo" e mande o protocolo anotado.
 
-**WhatsApp:** mande "oi" para [PREENCHER: número]. A primeira mensagem avisa que a denúncia é anônima. [PREENCHER: se o número for de teste da Meta, ele só responde a telefones cadastrados; nesse caso use o chat web]
+### WhatsApp
 
-**Portal do servidor:** abra [PREENCHER: https://...].
+Mande "oi" para **[PREENCHER: número]**. A primeira resposta avisa: "Sua denúncia é anônima: não guardamos seu número." Os passos são os mesmos do chat web (no WhatsApp, use o clipe → Localização).
 
-- *Painel:* denúncias por tipo, horário e situação, e ranking de linhas e veículos.
-- *Lista → detalhe:* procure o protocolo que você gerou. Veja o resultado do GPS, a evidência, a recomendação da IA e decida (aceitar, rejeitar). Token de servidor: [PREENCHER: enviado aos jurados por canal privado].
-- Denúncias com o selo **Demonstração** vêm do `app/seed.py`, não são reais.
-- *Exportação:* `/api/exportar/eventos.csv` e `/api/exportar/decisoes.csv`.
+[PREENCHER: se o número for de teste da Meta, ele só responde a até 5 telefones cadastrados; nesse caso use o chat web, que roda o mesmo atendente]
+
+### Portal do servidor
+
+Abra **[PREENCHER: https://...]**.
+
+1. **Painel** (página inicial): denúncias por tipo, horário e situação, e ranking de linhas e ônibus. O filtro **"Incluir dados de demonstração"** vem ligado; desligue para ver só dados reais.
+2. **Denúncias** (lista): procure o protocolo que você gerou. Use o filtro de **origem** para ver também os **alertas do GPS** (protocolo `ev-NNNN`, selo "Alerta do GPS").
+3. **Detalhe:** veja o resultado do GPS, a evidência, a confiança, a recomendação da IA e a justificativa. Clique em **Aceitar**, **Rejeitar** ou **Ajustar**. Na primeira decisão o portal pede o **token do servidor** e o seu nome: token [PREENCHER: enviado aos jurados por canal privado]. A decisão fica registrada com o nome e o horário.
+4. Denúncias com o selo **Demonstração** vêm do `app/seed.py` (exemplos para o portal não ficar vazio). Não são reais e nunca entram nos CSVs.
+
+### Exportação
+
+No navegador, abra:
+
+- `[PREENCHER: https://...]/api/exportar/eventos.csv`: denúncias verificadas e alertas triados, no formato de `referencias/modelo-eventos.csv`.
+- `[PREENCHER: https://...]/api/exportar/decisoes.csv`: decisões humanas registradas, no formato de `referencias/modelo-decisoes.csv`.
+
+Os dois saem **só com dados reais** (o padrão é `demonstracao=false`).
 
 ## Arquitetura
 
@@ -59,10 +115,13 @@ Cidadão ── WhatsApp (Meta Cloud API) ──► /webhook/meta ──┐
                           ▼                                ▼
             Motor (app/motor): GTFS, GPS limpo,      Denúncia + protocolo (banco)
             previsão por trecho calibrada                  │
-                                                           ▼
-                                   Detector por regras regras-gps-v1 (app/motor/regras.py)
-                                   evidência + resultado_gps
-                                                           │
+                          │                                ▼
+                          │        Detector por regras regras-gps-v1 (app/motor/regras.py)
+                          │        evidência + resultado_gps
+                          ▼                                │
+            Detector proativo (app/motor/eventos.py)       │
+            comboio · buraco · desvio → eventos.csv        │
+            os de maior confiança → fila de triagem ───────┤
                                                            ▼
                                    Agente verificador (MODELO_VERIFICADOR)
                                    confiança + recomendação + justificativa
@@ -72,23 +131,53 @@ Cidadão ── WhatsApp (Meta Cloud API) ──► /webhook/meta ──┐
                         (decisão registrada → decisoes.csv)
 ```
 
-- **Backend:** FastAPI + SQLModel (SQLite local ou Postgres do painel), 1 worker de propósito: a sessão do WhatsApp vive só em memória.
+- **Backend:** FastAPI + SQLModel (SQLite local ou Postgres), 1 worker de propósito: a sessão do WhatsApp vive só em memória.
 - **Portal:** React + Vite + TypeScript + Tailwind + TanStack Query + Recharts, servido pelo mesmo container.
-- **Deploy:** Dockerfile único na raiz (portal + API na porta 8000, dataset da SMTR baixado no build, calibração na subida) ou docker compose + Caddy. Ver [`docs/DEPLOY.md`](docs/DEPLOY.md).
+- **Deploy:** Dockerfile único na raiz (portal + API na porta 8000, dataset da SMTR baixado no build, calibração em cerca de 2 s na subida) ou docker compose + Caddy. Ver [`docs/DEPLOY.md`](docs/DEPLOY.md).
 - **Contrato da API:** [`docs/API.md`](docs/API.md). Swagger em `/docs`.
 
-### Onde entra a decisão humana
+## Fluxo agêntico e decisão humana
 
-O agente de atendimento **pede confirmação ao cidadão** antes de registrar. O verificador **só recomenda**: nenhuma denúncia vira procedente ou improcedente sem o servidor. Todo evento é **candidato**, com evidência e confiança, nunca apresentado como fato.
+| Etapa | Quem faz | O que decide | Onde no código |
+| --- | --- | --- | --- |
+| 1. Atendimento | Agente Claude `claude-sonnet-5-5` (`MODELO_ATENDIMENTO`) | Entende o pedido, escolhe e chama as ferramentas reais (ponto mais próximo, linhas, previsão, ônibus próximos, registrar, consultar protocolo), pergunta o que falta e **pede confirmação ao cidadão** antes de registrar | `app/agente/atendimento.py`, `app/agente/ferramentas.py` |
+| 2. Detecção | Regras determinísticas `regras-gps-v1` | Calculam a evidência no GPS (passou direto, demora, desvio, velocidade) e o resultado: confirma, sem evidência, inconclusivo ou não verificável | `app/motor/regras.py`, `app/motor/eventos.py` |
+| 3. Triagem | Agente verificador `claude-haiku-5-5` (`MODELO_VERIFICADOR`), outro modelo | Lê só a evidência calculada (nunca o GPS bruto) e dá confiança, recomendação e justificativa. **Só recomenda** | `app/agente/verificador.py`, `app/servicos/verificacao.py` |
+| 4. Decisão | **Servidor da Prefeitura**, no portal | Aceita, rejeita ou ajusta. Nenhuma denúncia ou alerta vira procedente ou improcedente sem essa decisão | `portal/src/pages/DetalheDenuncia.tsx`, `app/api/portal.py` (exige token) |
+
+- O detector e o verificador são **de natureza diferente** (regras sobre o GPS × modelo de linguagem), como pede o desafio: um não confere o próprio trabalho. O modelo é gravado em cada verificação e nas colunas `modelo_detector` e `modelo_triagem`. Sem chave da Anthropic, a triagem cai numa regra simples e fica gravada como `regra-fallback`, nunca disfarçada de IA.
+- Todo evento é **candidato**, com evidência e confiança, nunca apresentado como fato. Na dúvida, o resultado é "inconclusivo", nunca "improcedente".
+- Cada passo fica rastreável: denúncia, verificação (modelo, evidência, confiança) e decisão (nome do servidor e horário).
+
+| Papel | Modelo | Detalhe |
+| --- | --- | --- |
+| Atendimento | `claude-sonnet-5-5` | Conversa, classifica o tipo, extrai linha, veículo, hora e local, chama as ferramentas e confirma antes de registrar |
+| Detector | `regras-gps-v1` | Passou direto; demora ou não passou contra o intervalo programado do GTFS (`frequencies.txt`); desvio (a mais de 250 m de todos os traçados da linha em 3 registros seguidos, depois de andar pelo menos 500 m); velocidade acima de 70 km/h em 2 trechos; identificação do veículo |
+| Verificador (triagem) | `claude-haiku-5-5` | Confiança, recomendação e justificativa a partir da evidência |
 
 ## Os 3 níveis do desafio
 
 | Nível | Como atendemos | Entrega |
 | --- | --- | --- |
-| 1. Previsão | O mesmo motor que responde no WhatsApp gera os CSVs oficiais | `previsoes-caso-principal.csv` (42.480 pedidos, 100% respondidos) e `previsoes-caso-adicional.csv` (226 pedidos) |
-| 2. Eventos | As mesmas regras rodam sob demanda (verificar uma denúncia) e em modo proativo (varrer a rede): passou direto, buraco de intervalo, desvio, velocidade | `eventos.csv`: 539 eventos candidatos (231 comboios, 182 buracos de intervalo, 126 desvios) + denúncias verificadas |
-| 3. Triagem | Verificador por modelo de linguagem, diferente do detector por regras; o servidor decide no portal | `decisoes.csv`: decisões reais do dia, montadas com `python scripts/montar_entrega.py` (o seed nunca entra) |
+| 1. Previsão | O mesmo motor que responde no chat e no WhatsApp gera os CSVs oficiais | `previsoes-caso-principal.csv` (42.480 de 42.480 pedidos respondidos) e `previsoes-caso-adicional.csv` (226 de 226) |
+| 2. Eventos | As mesmas regras rodam sob demanda (verificar uma denúncia) e em modo proativo (varrer a rede) | `eventos.csv`: 539 eventos candidatos do sábado 21/11 (231 comboios, 182 buracos de intervalo, 126 desvios) + as denúncias verificadas do dia |
+| 3. Triagem | Verificador por modelo de linguagem, diferente do detector por regras; os alertas de maior confiança e as denúncias passam por ele; o servidor decide no portal | `decisoes.csv`: só decisões reais do dia (o seed nunca entra) |
 | Bônus GTFS-rt | Fora do escopo | |
+
+### Como as entregas são montadas
+
+```bash
+# Nível 1: ver "Como reproduzir" abaixo (gera previsoes-caso-principal.csv e previsoes-caso-adicional.csv)
+# Nível 2: eventos proativos do GPS de 21/11
+python scripts/gerar_eventos.py                 # eventos.csv com os 539 candidatos
+# Nível 3: leva os 20 alertas de maior confiança para a fila de triagem (rodízio entre os tipos)
+python scripts/importar_alertas.py --top 20     # com DATABASE_URL do banco de produção
+#   ... o servidor decide no portal (alertas e denúncias reais) ...
+python scripts/montar_entrega.py                # eventos.csv = proativos + denúncias e alertas do banco; decisoes.csv
+python scripts/validar_entrega.py               # confere o formato dos 4 arquivos
+```
+
+Cada linha de `decisoes.csv` aponta para um `id_evento` que existe em `eventos.csv` (`ev-NNNN` para alertas do GPS, `FO-XXXXXX` para denúncias). O `montar_entrega.py` lê o banco com `demonstracao=False`: decisões do seed nunca entram.
 
 ## Resultado da previsão (Nível 1)
 
@@ -105,7 +194,7 @@ Parcela das previsões com erro de até 2 minutos nos 5 exemplos oficiais (21/11
 
 Referências do desafio: linha de base 41,4% e regra de bolso 46% no caso principal; meta da Prefeitura 90%. A nota dos casos principal e adicional é calculada pelos jurados.
 
-**Como funciona:** projeta a última posição válida do veículo no traçado da linha (GTFS) e soma o **tempo típico de cada trecho entre pontos consecutivos**, a mediana observada no histórico de outros sábados (inclui o tempo parado no ponto). Sem fine-tuning: o "treinamento" é estatística por trecho, gravada em `var/calibracao.json`.
+**Como funciona:** projeta a última posição válida do veículo no traçado da linha (GTFS) e soma o **tempo típico de cada trecho entre pontos consecutivos**, a mediana observada em 222.870 chegadas de sábados anteriores (inclui o tempo parado no ponto). A calibração da entrega tem 15.834 trechos. Sem fine-tuning: o "treinamento" é estatística por trecho, gravada em `var/calibracao.json`.
 
 ### Como reproduzir
 
@@ -134,27 +223,22 @@ python scripts/validar_entrega.py   # confere o formato
 Para prever ou verificar no instante T, só entram registros de GPS com `datetime < T` **e** `minuto_utc < T`. Está num lugar só:
 
 - [`app/motor/gps.py`](app/motor/gps.py), função `disponiveis(regs, T)`.
-- Usada pela previsão (`Previsor.prever` em [`app/motor/previsao.py`](app/motor/previsao.py) e `scripts/gerar_previsoes.py`) e pelas regras de verificação (`_da_linha` em [`app/motor/regras.py`](app/motor/regras.py), com `ref` = instante da verificação).
+- Usada pela previsão (`Previsor.prever` em [`app/motor/previsao.py`](app/motor/previsao.py) e `scripts/gerar_previsoes.py`), pelas regras de verificação (`_da_linha` em [`app/motor/regras.py`](app/motor/regras.py), com `ref` = instante da verificação) e pelo detector proativo ([`app/motor/eventos.py`](app/motor/eventos.py), cada evento só com o que estava disponível em `detectado_em`).
 - Testada em `tests/test_motor.py` e `tests/test_regras.py`.
 
-O ID do veículo não é usado como feature entre dias (os códigos `SA-`/`SB-` não correspondem ao histórico). `servico`, `stop_id` e `id_veiculo` são lidos como texto.
+**Nota honesta:** o detector tem uma trava de qualidade, `sem_tracado_por_linha` em [`app/motor/eventos.py`](app/motor/eventos.py), que mede a fração de ônibus de cada linha sem traçado no GPS. No `eventos.csv` histórico ela usa **o dia todo** (inclusive registros posteriores a `detectado_em`); ao vivo, só o que já chegou. Ela nunca cria evento: só suprime linhas com mais da metade dos ônibus sem traçado e baixa a confiança dos buracos de intervalo dessas linhas.
 
-## Modelos e por que são diferentes
+O ID do veículo não é usado como característica entre dias (os códigos `SA-`/`SB-` não correspondem ao histórico). `servico`, `stop_id` e `id_veiculo` são lidos como texto.
 
-| Papel | Modelo | O que faz |
-| --- | --- | --- |
-| Atendimento | `claude-sonnet-5-5` (`MODELO_ATENDIMENTO`) | Conversa, classifica o tipo, extrai linha/veículo/hora/local, chama as ferramentas e confirma antes de registrar |
-| Detector | `regras-gps-v1` (regras determinísticas, [`app/motor/regras.py`](app/motor/regras.py)) | Passou direto; demora/não passou contra o intervalo programado do GTFS (`frequencies.txt`); desvio (a mais de 250 m de todos os traçados da linha em 3 registros seguidos, depois de andar pelo menos 500 m); velocidade acima de 70 km/h em 2 trechos; identificação do veículo |
-| Verificador (triagem) | `claude-haiku-5-5` (`MODELO_VERIFICADOR`) | Lê só a evidência calculada (nunca o GPS bruto), dá confiança, recomendação e justificativa |
+## Privacidade e anonimato
 
-O detector e o verificador são **de natureza diferente** (regras sobre o GPS × modelo de linguagem), como pede o desafio: um não confere o próprio trabalho. O modelo é gravado em cada verificação e nas colunas `modelo_detector` e `modelo_triagem`.
-
-## Anonimato
-
-- Nenhuma tabela, resposta, log ou arquivo guarda telefone, wa_id ou nome do cidadão, nem em hash.
+- Nenhuma tabela, resposta, log ou arquivo guarda telefone, wa_id (o identificador do WhatsApp) ou nome do cidadão, nem em hash.
 - O wa_id só existe na sessão em memória do WhatsApp (por isso 1 worker). Reiniciar zera as conversas, não as denúncias.
+- Se o cidadão escrever um telefone ou e-mail no relato, o sistema **apaga antes de gravar** (`remover_contatos` em `app/whatsapp/privacidade.py`).
+- A localização da denúncia é guardada **arredondada** (3 casas decimais, cerca de 100 m), para não gravar a casa de ninguém.
 - Logs mascaram números (`5521*****1234`). O cidadão acompanha a denúncia só pelo protocolo.
-- A primeira mensagem avisa: a denúncia é anônima.
+- A primeira mensagem avisa: "Sua denúncia é anônima: não guardamos seu número."
+- **Serviço externo:** o texto das mensagens e o relato são enviados à **API da Anthropic** (Claude) para o atendimento e a triagem. O número do telefone e o wa_id não são enviados; se o cidadão digitar um contato na mensagem, esse texto chega à API (o sistema só apaga o contato antes de gravar a denúncia).
 
 ## Decisões testadas e descartadas
 
@@ -166,9 +250,13 @@ O detector e o verificador são **de natureza diferente** (regras sobre o GPS ×
 
 - A **chegada observada** usada para calibrar e medir é calculada pela organização a partir do GPS, não é um registro físico de chegada.
 - Cerca de **22% dos registros não casam com um traçado** do GTFS; nesses casos a previsão cai para linha reta × 1,3 na velocidade típica (como a linha de base) e a verificação sai **inconclusiva**, nunca improcedente.
-- **Evento não é fato:** GPS com relógio errado, registro duplicado ou ônibus sem traçado geram resultado inconclusivo. Lotação, conservação e conduta o GPS não enxerga (`nao_verificavel`), só contam para a recorrência.
+- **Evento não é fato:** GPS com relógio errado, registro duplicado ou ônibus sem traçado geram resultado inconclusivo. Lotação, conservação e conduta o GPS não enxerga (`nao_verificavel`): só contam para a recorrência.
 - A precisão de 78,6% é dos 5 exemplos; a nota dos casos principal e adicional é dos jurados.
-- [PREENCHER: limitações do WhatsApp (número de teste?), do GPS ao vivo e do que não ficou pronto]
+- O detector proativo cobre comboio, buraco de intervalo e desvio. **Atraso** e **viagem que não saiu** não foram implementados. O `eventos.csv` histórico é do sábado 21/11; o tempo até o alerta ao vivo (meta de 2 min) não foi medido.
+- A previsão e a verificação ao vivo dependem da API pública de GPS da SMTR: se ela ficar fora ou atrasar, as duas ficam prejudicadas.
+- A sessão de conversa fica só na memória de 1 processo (escolha de anonimato): não escala horizontalmente sem um armazenamento de sessão que também não guarde o número.
+- "Me avise" e regularidade por linha ficaram para depois. O mapa no painel está em construção.
+- [PREENCHER: limitações do WhatsApp (número de teste da Meta?)]
 
 ## Como rodar local
 
@@ -179,7 +267,7 @@ cp .env.example .env                                   # ANTHROPIC_API_KEY para 
 .venv/Scripts/python -m app.motor.calibracao           # gera var/calibracao.json
 .venv/Scripts/python -m app.seed                       # denúncias de demonstração
 .venv/Scripts/python -m uvicorn app.main:app --reload  # API em http://localhost:8000 (Swagger em /docs)
-.venv/Scripts/python -m pytest -q                      # testes
+.venv/Scripts/python -m pytest -q                      # 176 testes automatizados (14h10)
 cd portal && npm install && npm run dev                # portal em http://localhost:5173
 ```
 
@@ -187,7 +275,7 @@ Ou tudo num container: `docker build -t olho-no-busao . && docker run -p 8000:80
 
 ## Como a IA foi usada para construir
 
-Todo o código foi escrito no dia com o **Claude Code**, com agentes do repositório (`.claude/agents/`): `dev` (implementação com testes), `revisor` (confere regras do hackathon e plano antes de cada marco) e `apresentador` (roteiro e números com fonte). Planos e contrato em `docs/`.
+Todo o código foi escrito no dia com o **Claude Code**, com agentes do repositório (`.claude/agents/`): `dev` (implementação com testes), `revisor` (confere as regras do hackathon e o plano antes de cada marco, com relatórios em `docs/revisoes/`) e `apresentador` (roteiro e números com fonte, em `docs/apresentacao/`). Planos e contrato da API em `docs/`.
 
 ## O que veio pronto
 
