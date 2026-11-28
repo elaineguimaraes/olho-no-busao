@@ -1,0 +1,126 @@
+# Olho no Busão · Apresentação base (versão 1)
+
+Para a designer montar a apresentação final, que será projetada. Pitch de **6 minutos** (cerca de 5min40 de fala, com folga), com 13 slides. A identidade visual está em `docs/IDENTIDADE.md`.
+
+- **Números marcados `[A PREENCHER]` só entram com o valor real medido.** Nunca invente nem arredonde para cima: os jurados conferem.
+- **Não use** brasão, logotipo ou cores da Prefeitura, nem o nome "1746". Não somos canal oficial.
+- **Fonte dos dados**, sempre que houver número de mobilidade: "SMTR, Prefeitura do Rio de Janeiro".
+
+---
+
+## 1. Capa (10 s)
+- **Olho no Busão**
+- Saiba quando chega. Avise quando falha.
+- Builders Day Rio · Trilha Prefeitura do Rio · Desafio 10 (SMTR)
+- Nomes do time
+- *Visual:* logo grande e um ônibus estilizado. Nada de foto de ônibus real com placa.
+
+## 2. A dor (30 s)
+- Cerca de **3 milhões de passageiros por dia** no transporte municipal do Rio.
+- No ponto, ninguém sabe quando o próximo ônibus chega.
+- A reclamação do passageiro chega solta, sem prova, e atraso ou ônibus que não passou só é apurado no dia seguinte.
+- A cidade **já sabe onde cada ônibus está** (GPS), mas não cruza isso com o que o passageiro vive.
+- *Visual:* pessoa no ponto olhando o relógio, com um balão "e aí, vem ou não vem?".
+- *Fonte:* SMTR / Anexo I do Desafio Rio 2025.
+
+## 3. A solução em uma frase (15 s)
+> O cidadão fiscaliza o ônibus pelo WhatsApp, de forma anônima, e cada denúncia é **conferida automaticamente pelo GPS da SMTR** antes de chegar ao servidor da Prefeitura, que decide.
+
+- E o mesmo WhatsApp responde **quando o próximo ônibus chega** no ponto mais perto de você.
+
+## 4. Como funciona (30 s)
+Fluxo em 4 blocos, da esquerda para a direita:
+
+1. **Cidadão no WhatsApp**: pede a previsão ou faz uma denúncia.
+2. **Agente de IA**: entende o pedido, pergunta só o que falta e identifica o ônibus pelo GPS.
+3. **Verificação pelo GPS**: regras conferem se o ônibus estava lá, passou direto, demorou ou desviou. Um segundo modelo de IA avalia e recomenda.
+4. **Servidor no portal**: vê a evidência e decide (aceita, rejeita ou ajusta). A decisão fica registrada.
+
+- *Visual:* diagrama com ícones, na cor `marca`.
+
+## 5. Funcionalidades (40 s)
+Duas colunas: **Para o cidadão** e **Para a Prefeitura**. Cada item leva um selo de status. Confirme os selos com a Elaine às 16h45: só entra como "No ar" o que estiver funcionando na demo.
+
+| Para o cidadão (WhatsApp) | Status |
+| --- | --- |
+| Previsão de chegada no ponto mais perto, a partir da localização | **[STATUS]** |
+| Denúncia anônima em conversa, com protocolo | **[STATUS]** |
+| Identificação automática do ônibus pelo GPS ("foi o D53622?") | **[STATUS]** |
+| Consulta do andamento da denúncia pelo protocolo | **[STATUS]** |
+| "Me avise quando o ônibus estiver chegando" | **[STATUS]** |
+
+| Para a Prefeitura (portal) | Status |
+| --- | --- |
+| Verificação automática de cada denúncia pelo GPS, com selo | **[STATUS]** |
+| Recomendação da IA e decisão do servidor registrada | **[STATUS]** |
+| Painel e ranking das linhas e dos ônibus mais denunciados | **[STATUS]** |
+| **Detector de problemas mesmo sem denúncia:** ônibus em comboio, buraco de intervalo, atraso, desvio e viagem que não saiu | **[STATUS]** |
+| **Regularidade de cada linha medida pelo GPS** (intervalo real × planejado; frota na rua × frota prevista) | **[STATUS]** |
+| Exportação dos eventos e das decisões | **[STATUS]** |
+
+- Selos: **No ar** (cor `sucesso`), **Hoje à tarde** (cor `alerta`), **Próximo passo** (cor `neutro`).
+- *Mensagem-chave:* a denúncia do cidadão e o GPS se confirmam. Quando os dois apontam o mesmo problema no mesmo trecho, a Prefeitura tem prova, não só reclamação.
+- *Visual:* ícone por funcionalidade. Os dois itens em negrito são os diferenciais: dê destaque.
+
+## 6. Demonstração: previsão de chegada (35 s)
+- O cidadão manda a localização, recebe o ponto mais próximo e as linhas, e a previsão: "Seu 483 chega em 4 min".
+- *Visual:* print ou vídeo curto do WhatsApp real. **[A PREENCHER: print da demo]**
+
+## 7. Demonstração: denúncia anônima (35 s)
+- "O 629 passou direto no meu ponto". O agente confirma a linha, o local e o horário, sugere o ônibus provável pelo GPS e gera o protocolo `FO-XXXXXX`.
+- O aviso que aparece na conversa: **"Sua denúncia é anônima: não guardamos seu número."**
+- *Visual:* print da conversa. **[A PREENCHER: print da demo]**
+
+## 8. O GPS confere a denúncia (30 s)
+| Relato | O que o GPS verifica |
+| --- | --- |
+| Passou direto | O ônibus passou pelo ponto sem parar? |
+| Demora ou não passou | O intervalo entre os ônibus ficou bem acima do normal da linha? |
+| Desvio | O ônibus saiu do trajeto? |
+| Lotação, conservação, conduta | O GPS não vê. Fica sinalizado e conta no ranking |
+
+- Resultado: **GPS confirma o relato**, **sem evidência**, **inconclusivo** ou **não verificável**.
+- *Mensagem-chave:* denúncia é relato a verificar, nunca acusação. Quem decide é uma pessoa.
+- *Visual:* os 4 selos coloridos (sucesso, perigo, alerta, neutro).
+
+## 9. O portal da Prefeitura (30 s)
+- Painel com denúncias por tipo, por horário e por situação.
+- **Ranking** das linhas e dos ônibus mais denunciados, ao lado da **regularidade medida pelo GPS**.
+- Detalhe da denúncia com a evidência e a recomendação da IA; o servidor decide.
+- Exportação dos dados (eventos e decisões).
+- *Visual:* print do portal. **[A PREENCHER: print]**
+
+## 10. O que entregamos do desafio oficial (25 s)
+| Nível da SMTR | Meta da Prefeitura | Nosso resultado |
+| --- | --- | --- |
+| 1. Previsão de chegada | 90% dos casos com erro de até 2 min | **78,6%** nos 5 exemplos oficiais com resposta conhecida (linha de base oficial: de 26% a 47%) |
+| 2. Detector de eventos | Alerta em até 2 min | **[A PREENCHER]** eventos com evidência |
+| 3. Triagem com humano | 85% de concordância IA × operador | **[A PREENCHER]**% |
+
+- *Sobre o 78,6%:* validação honesta. O motor foi calibrado só com outros sábados, sem o dia avaliado. A nota dos casos principal e adicional é calculada pelos jurados.
+- *Atenção:* a concordância só entra se vier de decisões reais do dia, nunca dos dados de demonstração.
+
+## 11. Confiança e privacidade (20 s)
+- **Anônimo de verdade:** nenhum telefone, nome ou contato é gravado, nem codificado. O cidadão acompanha a denúncia só pelo protocolo.
+- **Evento não é fato:** tudo vem com evidência e grau de confiança.
+- **Duas IAs diferentes:** uma regra detecta e outro modelo avalia. A **pessoa decide**, e a decisão fica registrada.
+
+## 12. Engenharia (20 s)
+- Dados reais da SMTR: GPS da frota e GTFS (linhas, pontos e trajetos).
+- Lida com dado sujo: relógio errado, registros repetidos, ônibus sem trajeto.
+- Só usa o dado disponível no momento da previsão (regra de corte da SMTR).
+- Stack: Python (FastAPI), React, Claude (Anthropic), WhatsApp Cloud API, em produção numa VPS com HTTPS.
+
+## 13. Próximos passos e encerramento (20 s)
+- Próximos passos: mapa dos pontos críticos da cidade, qualidade do GPS por operadora, integração com a central de atendimento da Prefeitura e feed aberto para apps de transporte (GTFS-realtime).
+- **Teste agora:** QR code do WhatsApp e link do portal. **[A PREENCHER: QR e link]**
+- Olho no Busão · Saiba quando chega. Avise quando falha.
+
+---
+
+### Checklist da designer
+- [ ] Identidade aplicada (cores, fontes, logo de `portal/public/marca/`)
+- [ ] Texto grande e legível na projeção (no máximo 6 linhas por slide)
+- [ ] Todo `[A PREENCHER]` substituído por um valor real, ou o item removido
+- [ ] Fonte "SMTR, Prefeitura do Rio de Janeiro" nos slides com dados
+- [ ] Nenhum elemento oficial da Prefeitura

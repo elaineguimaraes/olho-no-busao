@@ -6,3 +6,4 @@ pydantic-settings==2.6.*
 anthropic
 pytest==8.*
 tzdata
+numpy==2.*

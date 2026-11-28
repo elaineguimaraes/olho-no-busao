@@ -1,8 +1,12 @@
 """Aplicação FastAPI: webhook do WhatsApp, API do portal e saúde do serviço."""
+import os
 from contextlib import asynccontextmanager
+from pathlib import Path
 
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
 
 from app.api.portal import router as portal_router
 from app.config import get_settings
@@ -31,3 +35,18 @@ app.include_router(portal_router)
 @app.get("/health", tags=["infra"])
 def health() -> dict:
     return {"status": "ok", "env": settings.app_env}
+
+
+# Portal estático no mesmo container (Dockerfile da raiz). Rotas da API acima têm prioridade.
+_PORTAL = Path(os.getenv("PORTAL_DIST", "portal/dist"))
+if (_PORTAL / "index.html").exists():
+    app.mount("/assets", StaticFiles(directory=_PORTAL / "assets"), name="assets")
+
+    @app.get("/{caminho:path}", include_in_schema=False)
+    def portal(caminho: str):
+        if caminho.startswith(("api/", "webhook/")):
+            raise HTTPException(status_code=404, detail="Não encontrado")
+        arquivo = (_PORTAL / caminho).resolve()
+        if caminho and arquivo.is_file() and _PORTAL.resolve() in arquivo.parents:
+            return FileResponse(arquivo)
+        return FileResponse(_PORTAL / "index.html")  # rotas do React Router
