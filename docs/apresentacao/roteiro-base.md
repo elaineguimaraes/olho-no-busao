@@ -118,7 +118,7 @@ Duas colunas: **Para o cidadão** e **Para a Prefeitura**. Cada item leva um sel
 - Só usa o dado disponível no momento da previsão (regra de corte da SMTR).
 - Testamos e descartamos: corrigir a previsão pelo ritmo recente do ônibus piorou o resultado, então ficou desligado.
 - Stack: Python (FastAPI), React, Claude (Anthropic), WhatsApp Cloud API, num container com HTTPS. [A PREENCHER: onde está no ar]
-- Testes automatizados: 160 às 14h [A PREENCHER: número final de `pytest -q`].
+- Testes automatizados: 176 às 14h10 [A PREENCHER: número final de `pytest -q`].
 
 ## 13. Próximos passos e encerramento (20 s)
 - Próximos passos: "me avise quando chegar", regularidade de cada linha (intervalo real × planejado; frota na rua × prevista), mapa dos pontos críticos da cidade, qualidade do GPS por operadora, integração com a central de atendimento da Prefeitura e feed aberto para apps de transporte (GTFS-realtime).
