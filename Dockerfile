@@ -23,6 +23,9 @@ b=urllib.request.urlopen('https://codeload.github.com/jucmaluco/builders-day-rio
 tarfile.open(fileobj=io.BytesIO(b)).extractall('/tmp/ds')" \
  && mkdir -p data && mv /tmp/ds/builders-day-rio-main data/builders-day-rio && rm -rf /tmp/ds
 COPY app ./app
+# Scripts da entrega (importar_alertas, montar_entrega, validar_entrega) e os eventos do detector
+COPY scripts ./scripts
+COPY eventos.csv ./
 COPY --from=portal /portal/dist /srv/portal_dist
 EXPOSE 8000
 # Calibra o motor (cerca de 2 s) e sobe. 1 worker: a sessão do WhatsApp vive em memória (anonimato).
