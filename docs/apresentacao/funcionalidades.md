@@ -54,7 +54,7 @@ O cidadão pergunta "quando chega?" ou denuncia o ônibus, de forma anônima, pe
 - **Princípio:** denúncia é relato a verificar, nunca acusação. Na dúvida, "inconclusivo", nunca "improcedente".
 
 ### 8. Recomendação de uma segunda IA e decisão do servidor · **Pronto** (diferencial)
-- **O que faz:** um modelo de IA diferente (não é o mesmo das regras) lê a evidência e recomenda procedente, improcedente ou inconclusiva, com justificativa. O servidor vê tudo no detalhe da denúncia e decide (aceita, rejeita ou ajusta). A decisão fica registrada com nome e horário.
+- **O que faz:** um modelo de IA diferente (não é o mesmo das regras) lê a evidência e recomenda procedente, improcedente ou inconclusiva, com justificativa. O servidor vê tudo no detalhe da denúncia e decide: procedente só confirmando (pontua no ranking, sem equipe em campo; ex.: excesso de velocidade), procedente enviando para fiscalização (abre ação para a equipe de campo), improcedente ou inconclusiva e arquivada (não pontua). O portal registra se ele aceitou, rejeitou ou ajustou a recomendação. A decisão fica registrada com nome e horário.
 - **Mensagem:** a IA ajuda, a pessoa decide.
 
 ### 9. Detector de problemas mesmo sem denúncia · **Pronto** (diferencial)

@@ -58,7 +58,7 @@ Situação às 14h10, conferida no código. **Pronto** = funciona e tem teste au
 | # | Funcionalidade | Situação |
 | --- | --- | --- |
 | 7 | Verificação automática de cada denúncia pelo GPS: GPS confirma o relato, sem evidência, inconclusivo ou não verificável | Pronto |
-| 8 | Recomendação de uma segunda IA (procedente, improcedente ou inconclusiva, com justificativa) e decisão do servidor (aceitar, rejeitar ou ajustar), registrada com nome e horário | Pronto |
+| 8 | Recomendação de uma segunda IA (procedente, improcedente ou inconclusiva, com justificativa) e decisão do servidor (procedente só confirmando ou enviando para fiscalização em campo, improcedente ou inconclusiva e arquivada), registrada com nome e horário | Pronto |
 | 9 | Detector de problemas sem denúncia: comboio, buraco de intervalo e desvio de trajeto, cada um com evidência e grau de confiança | Pronto |
 | 10 | Alertas do GPS triados pela IA e decididos pelo servidor, na mesma fila das denúncias, com o selo "Alerta do GPS" e filtro por origem (cidadão ou GPS) | Pronto |
 | 11 | Painel e ranking: denúncias por tipo, horário e situação; linhas e ônibus mais denunciados, com quantas o GPS confirmou (só denúncias de cidadãos, alertas não inflam o ranking) | Pronto |
@@ -90,7 +90,7 @@ Abra **https://vps-testes-olho-no-busao.araxxs.easypanel.host/login** e entre co
 
 1. **Painel** (`/portal`): denúncias por tipo, horário e situação, e ranking de linhas e ônibus. O filtro **"Incluir dados de demonstração"** vem ligado; desligue para ver só dados reais.
 2. **Denúncias** (lista): procure o protocolo que você gerou. Use o filtro de **origem** para ver também os **alertas do GPS** (protocolo `ev-NNNN`, selo "Alerta do GPS").
-3. **Detalhe:** veja o resultado do GPS, a evidência, a confiança, a recomendação da IA e a justificativa. Clique em **Aceitar**, **Rejeitar** ou **Ajustar**. A decisão fica registrada em nome do servidor logado (nome ou e-mail do usuário no Supabase) e com o horário.
+3. **Detalhe:** veja o resultado do GPS, a evidência, a confiança, a recomendação da IA e a justificativa. Decida com um dos quatro botões: **Procedente · só confirmar** (pontua contra a linha e o ônibus no ranking, sem equipe em campo; ex.: excesso de velocidade), **Procedente · enviar para fiscalização** (pontua e abre ação na página **Fiscalização**), **Improcedente** ou **Inconclusiva · arquivar** (não pontua nem gera ação). A recomendação da IA vem marcada; o portal registra se o servidor aceitou, rejeitou ou ajustou. A decisão fica registrada em nome do servidor logado (nome ou e-mail do usuário no Supabase) e com o horário.
 4. Denúncias com o selo **Demonstração** vêm do `app/seed.py` (exemplos para o portal não ficar vazio). Não são reais e nunca entram nos CSVs.
 
 ### Exportação
@@ -143,7 +143,7 @@ Cidadão ── WhatsApp (Meta Cloud API) ──► /webhook/meta ──┐
 | 1. Atendimento | Agente Claude `claude-sonnet-5-5` (`MODELO_ATENDIMENTO`) | Entende o pedido, escolhe e chama as ferramentas reais (ponto mais próximo, linhas, previsão, ônibus próximos, registrar, consultar protocolo), pergunta o que falta e **pede confirmação ao cidadão** antes de registrar | `app/agente/atendimento.py`, `app/agente/ferramentas.py` |
 | 2. Detecção | Regras determinísticas `regras-gps-v1` | Calculam a evidência no GPS (passou direto, demora, desvio, velocidade) e o resultado: confirma, sem evidência, inconclusivo ou não verificável | `app/motor/regras.py`, `app/motor/eventos.py` |
 | 3. Triagem | Agente verificador `claude-haiku-5-5` (`MODELO_VERIFICADOR`), outro modelo | Lê só a evidência calculada (nunca o GPS bruto) e dá confiança, recomendação e justificativa. **Só recomenda** | `app/agente/verificador.py`, `app/servicos/verificacao.py` |
-| 4. Decisão | **Servidor da Prefeitura**, no portal | Aceita, rejeita ou ajusta. Nenhuma denúncia ou alerta vira procedente ou improcedente sem essa decisão | `portal/src/pages/DetalheDenuncia.tsx`, `app/api/portal.py` (exige token) |
+| 4. Decisão | **Servidor da Prefeitura**, no portal | Decide procedente (só confirmar ou enviar para fiscalização em campo), improcedente ou inconclusiva (arquivar); fica registrado se aceitou, rejeitou ou ajustou a recomendação. Nenhuma denúncia ou alerta vira procedente ou improcedente sem essa decisão | `portal/src/pages/DetalheDenuncia.tsx`, `app/api/portal.py` (exige token) |
 
 - O detector e o verificador são **de natureza diferente** (regras sobre o GPS × modelo de linguagem), como pede o desafio: um não confere o próprio trabalho. O modelo é gravado em cada verificação e nas colunas `modelo_detector` e `modelo_triagem`. Não há fallback: toda recomendação gravada vem do modelo. Se a IA falhar (3 tentativas), a triagem fica pendente, e o servidor vê só a evidência do GPS até ela ser refeita (`scripts/importar_alertas.py` refaz as pendentes).
 - Todo evento é **candidato**, com evidência e confiança, nunca apresentado como fato. Na dúvida, o resultado é "inconclusivo", nunca "improcedente".

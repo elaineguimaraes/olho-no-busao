@@ -60,7 +60,7 @@
 - **Endpoints:** `GET /api/denuncias/{protocolo}` e `POST /api/denuncias/{protocolo}/decisao`.
 
 **4. Fiscalização em campo (`/portal/fiscalizacao`)**
-- Toda denúncia decidida procedente vira uma ação para a equipe de campo abordar a empresa.
+- Só a denúncia decidida **Procedente · enviar para fiscalização** vira ação para a equipe de campo abordar a empresa. **Procedente · só confirmar** pontua no ranking, mas não entra aqui.
 - Abas: Pendente, Em campo, Concluída e Todas, com contagem. Ações agrupadas por linha (a com mais ações primeiro).
 - Cada ação: protocolo (abre o detalhe), selos, tipo, ônibus, ponto, quando ocorreu, registro da equipe e botões para mudar de etapa.
 - **Endpoints:** `GET /api/fiscalizacao` e `POST /api/fiscalizacao/{protocolo}`.
