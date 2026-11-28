@@ -77,7 +77,7 @@ class DecisaoEntrada(BaseModel):
     model_config = ConfigDict(str_strip_whitespace=True)
 
     decisao_humana: DecisaoHumana
-    resultado_final: Literal["procedente", "improcedente", "arquivada", "fiscalizar"]
+    resultado_final: Literal["procedente", "improcedente", "arquivada"]
     operador: Annotated[str, Field(min_length=1, max_length=80)]
     observacao: Annotated[str, Field(max_length=1000)] = ""
 

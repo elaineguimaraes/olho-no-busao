@@ -47,7 +47,7 @@ interface Props {
 
 export function AbasEtapa({ filtros, aoMudar }: Props) {
   const ativa = etapaDosFiltros(filtros.status)
-  const abas: (Etapa | 'todas')[] = ['a_decidir', 'procedente', 'improcedente', 'fiscalizar', 'arquivada', 'todas']
+  const abas: (Etapa | 'todas')[] = ['a_decidir', 'procedente', 'improcedente', 'arquivada', 'todas']
   return (
     <div role="tablist" aria-label="Etapa da denúncia" className="flex flex-wrap gap-2">
       {abas.map((e) => {

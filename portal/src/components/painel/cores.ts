@@ -26,7 +26,6 @@ export const COR_GRAFICO_STATUS: Record<Status, string> = {
   procedente: 'var(--color-sucesso)',
   improcedente: 'var(--color-perigo)',
   arquivada: 'var(--color-texto-suave)',
-  fiscalizar: 'var(--color-marca)',
 }
 
 /** Eixos e rótulos legíveis na projeção (mínimo de 14 px). */

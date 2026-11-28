@@ -36,13 +36,12 @@ def migrar(eng) -> None:
     """
     from sqlalchemy import text
 
-    from app.models import Canal, Origem, Recomendacao, StatusDenuncia, TipoDenuncia
+    from app.models import Canal, Origem, Recomendacao, TipoDenuncia
 
     if eng.dialect.name == "postgresql":
         # ALTER TYPE ... ADD VALUE fora de transação (o valor novo só pode ser usado depois do commit)
         with eng.connect().execution_options(isolation_level="AUTOCOMMIT") as conn:
-            for tipo_pg, enum in (("tipodenuncia", TipoDenuncia), ("canal", Canal), ("recomendacao", Recomendacao),
-                                  ("statusdenuncia", StatusDenuncia)):
+            for tipo_pg, enum in (("tipodenuncia", TipoDenuncia), ("canal", Canal), ("recomendacao", Recomendacao)):
                 for item in enum:
                     conn.execute(text(f"ALTER TYPE {tipo_pg} ADD VALUE IF NOT EXISTS '{item.value}'"))
             valores = ", ".join(f"'{o.value}'" for o in Origem)

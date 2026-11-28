@@ -32,19 +32,20 @@ const OPCOES: { valor: ResultadoFinal; titulo: string; explicacao: string; cor: 
     explicacao: 'Sem dados para agir (duplicada, incompleta).',
     cor: 'border-neutro bg-neutro-fundo text-neutro',
   },
-  {
-    valor: 'fiscalizar',
-    titulo: 'Fiscalizar o veículo',
-    explicacao: 'O GPS não mede: vistoria do ônibus na garagem ou em campo.',
-    cor: 'border-marca bg-marca-clara text-marca',
-  },
 ]
 
 /** Compara a escolha do servidor com a recomendação do agente (trilha de auditoria e concordância IA × servidor). */
-function decisaoHumana(escolha: ResultadoFinal, rec: Recomendacao | null): DecisaoHumana {
-  if (rec === 'procedente' || rec === 'improcedente' || rec === 'fiscalizar') {
+/** A IA pode recomendar "fiscalizar" (o GPS não mede o relato): no portal isso equivale a Procedente, que abre a ação de campo. */
+function resultadoRecomendado(rec: Recomendacao | null): ResultadoFinal | null {
+  if (rec === 'fiscalizar') return 'procedente'
+  return rec === 'procedente' || rec === 'improcedente' ? rec : null
+}
+
+function decisaoHumana(escolha: ResultadoFinal, recIa: Recomendacao | null): DecisaoHumana {
+  const rec = resultadoRecomendado(recIa)
+  if (rec) {
     if (escolha === rec) return 'aceitou'
-    if (escolha === 'procedente' || escolha === 'improcedente' || escolha === 'fiscalizar') return 'rejeitou'
+    if (escolha === 'procedente' || escolha === 'improcedente') return 'rejeitou'
   }
   return 'ajustou'
 }
@@ -136,7 +137,7 @@ export function FormDecisao({ protocolo, recomendacao, jaDecidida }: Props) {
             <div className="grid gap-2">
               {OPCOES.map((o) => {
                 const ativo = escolha === o.valor
-                const recomendada = recomendacao === o.valor
+                const recomendada = resultadoRecomendado(recomendacao) === o.valor
                 return (
                   <button
                     key={o.valor}
