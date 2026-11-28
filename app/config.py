@@ -1,0 +1,34 @@
+"""Configuração lida de variáveis de ambiente (ou do arquivo .env na raiz).
+
+Nunca coloque segredos no código nem no repositório: use o .env (fora do git) e o .env.example como modelo.
+"""
+from functools import lru_cache
+
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+class Settings(BaseSettings):
+    model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8", extra="ignore")
+
+    app_env: str = "dev"  # dev | prod
+    database_url: str = "sqlite:///./var/app.db"
+    portal_origin: str = "http://localhost:5173"  # origem do portal liberada no CORS
+    portal_admin_token: str = "troque-me"  # token simples para as ações do servidor no portal
+
+    # Meta Cloud API (WhatsApp)
+    meta_phone_number: str = ""  # número exibido, E.164 sem "+", ex.: 5521900001234
+    meta_phone_number_id: str = ""  # ID do número no painel da Meta (usado para enviar)
+    meta_access_token: str = ""
+    meta_app_secret: str = ""  # valida a assinatura X-Hub-Signature-256 do webhook
+    meta_verify_token: str = ""  # token que você define no painel ao registrar o webhook
+    meta_graph_version: str = "v23.0"
+
+    # IA
+    anthropic_api_key: str = ""
+    modelo_atendimento: str = "claude-sonnet-5-5"
+    modelo_verificador: str = "claude-haiku-5-5"  # tem de ser diferente do detector (regras)
+
+
+@lru_cache
+def get_settings() -> Settings:
+    return Settings()

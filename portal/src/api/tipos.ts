@@ -1,0 +1,189 @@
+// Espelho EXATO de docs/API.md. Mudou o contrato? Atualize os dois na mesma tarefa.
+// Datas: string ISO 8601 em UTC com "Z". Converta para o horário do Rio só na tela (lib/datas.ts).
+// Identificadores (servico, id_veiculo, stop_id, protocolo) são sempre texto.
+
+// ---------- Enumerações ----------
+
+export const TIPOS = [
+  'passou_direto',
+  'demora',
+  'nao_passou',
+  'desvio',
+  'velocidade',
+  'lotacao',
+  'conservacao',
+  'conduta',
+  'outro',
+] as const
+export type Tipo = (typeof TIPOS)[number]
+
+export const STATUS = [
+  'recebida',
+  'verificando',
+  'aguardando_decisao',
+  'procedente',
+  'improcedente',
+  'arquivada',
+] as const
+export type Status = (typeof STATUS)[number]
+
+export const RESULTADOS_GPS = ['confirmada', 'sem_evidencia', 'inconclusiva', 'nao_verificavel'] as const
+export type ResultadoGps = (typeof RESULTADOS_GPS)[number]
+
+export const RECOMENDACOES = ['procedente', 'improcedente', 'inconclusiva'] as const
+export type Recomendacao = (typeof RECOMENDACOES)[number]
+
+export const DECISOES_HUMANAS = ['aceitou', 'rejeitou', 'ajustou'] as const
+export type DecisaoHumana = (typeof DECISOES_HUMANAS)[number]
+
+export const CANAIS = ['whatsapp', 'web'] as const
+export type Canal = (typeof CANAIS)[number]
+
+/** Valores aceitos em `resultado_final` no POST de decisão. */
+export const RESULTADOS_FINAIS = ['procedente', 'improcedente', 'arquivada'] as const
+export type ResultadoFinal = (typeof RESULTADOS_FINAIS)[number]
+
+export const ORDENS = ['criada_em', '-criada_em', 'ocorrido_em', '-ocorrido_em'] as const
+export type Ordem = (typeof ORDENS)[number]
+
+// ---------- Objetos ----------
+
+export interface DenunciaResumo {
+  protocolo: string
+  criada_em: string
+  ocorrido_em: string
+  canal: Canal
+  tipo: Tipo
+  servico: string
+  id_veiculo: string | null
+  stop_name: string | null
+  status: Status
+  /** Da verificação mais recente; null se ainda não houver verificação. */
+  resultado_gps: ResultadoGps | null
+  /** Da verificação mais recente; null se ainda não houver verificação ou triagem. */
+  recomendacao: Recomendacao | null
+  demonstracao: boolean
+}
+
+export interface Verificacao {
+  criada_em: string
+  resultado_gps: ResultadoGps
+  evidencia: string
+  modelo_detector: string
+  /** 0 a 1 */
+  confianca_detector: number
+  modelo_triagem: string | null
+  /** 0 a 1 */
+  confianca_triagem: number | null
+  recomendacao: Recomendacao | null
+  justificativa: string | null
+}
+
+export interface Decisao {
+  decisao_humana: DecisaoHumana
+  resultado_final: ResultadoFinal
+  operador: string
+  observacao: string
+  decidido_em: string
+}
+
+export interface DenunciaDetalhe extends DenunciaResumo {
+  descricao: string
+  latitude: number | null
+  longitude: number | null
+  stop_id: string | null
+  /** Ordem cronológica. */
+  verificacoes: Verificacao[]
+  /** Ordem cronológica. A decisão vigente é a última. */
+  decisoes: Decisao[]
+}
+
+export interface PaginaDenuncias {
+  itens: DenunciaResumo[]
+  total: number
+  pagina: number
+  por_pagina: number
+}
+
+export interface Resumo {
+  total: number
+  ultimas_24h: number
+  por_status: Record<Status, number>
+  por_tipo: Record<Tipo, number>
+  por_resultado_gps: Record<ResultadoGps, number>
+  /** 24 entradas (0 a 23), horário do Rio, por ocorrido_em. */
+  por_hora: { hora: number; total: number }[]
+  /** Fração (0 a 1) das decididas com decisao_humana == "aceitou"; null sem decisões. */
+  concordancia_ia_operador: number | null
+}
+
+export interface RankingLinha {
+  servico: string
+  total: number
+  procedentes: number
+  confirmadas_gps: number
+}
+
+export interface RankingVeiculo {
+  id_veiculo: string
+  servico: string
+  total: number
+  procedentes: number
+}
+
+export interface PontoMapa {
+  protocolo: string
+  latitude: number
+  longitude: number
+  tipo: Tipo
+  status: Status
+}
+
+/** Corpo de POST /api/denuncias/{protocolo}/decisao */
+export interface NovaDecisao {
+  decisao_humana: DecisaoHumana
+  resultado_final: ResultadoFinal
+  operador: string
+  observacao: string
+}
+
+/** Erro padrão da API: {"detail": ...}. No 422 do FastAPI, detail é uma lista. */
+export interface CorpoErro {
+  detail: string | unknown[]
+}
+
+// ---------- Filtros (query string) ----------
+
+/** Filtros de período e demonstração, comuns ao painel e aos rankings. */
+export interface FiltrosPainel {
+  desde?: string
+  ate?: string
+  /** omitido = todas */
+  demonstracao?: boolean
+}
+
+/** Parâmetros de GET /api/denuncias. Todos opcionais e combináveis. */
+export interface FiltrosDenuncias extends FiltrosPainel {
+  servico?: string
+  id_veiculo?: string
+  /** repetível: ?tipo=a&tipo=b */
+  tipo?: Tipo[]
+  /** repetível */
+  status?: Status[]
+  /** repetível */
+  resultado_gps?: ResultadoGps[]
+  /** busca em descricao e stop_name */
+  q?: string
+  ordem?: Ordem
+  pagina?: number
+  /** máximo 200 */
+  por_pagina?: number
+}
+
+/** GET /api/painel/mapa aceita os filtros da lista, sem paginação. */
+export type FiltrosMapa = Omit<FiltrosDenuncias, 'pagina' | 'por_pagina'>
+
+export interface FiltrosRanking extends FiltrosPainel {
+  /** padrão 10 */
+  limite?: number
+}

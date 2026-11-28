@@ -1,0 +1,20 @@
+# HTTPS automático (Let's Encrypt) para o domínio em DOMINIO. A Meta exige HTTPS válido no webhook.
+{$DOMINIO} {
+	encode zstd gzip
+
+	@api path /api/* /webhook/* /health /docs /docs/* /openapi.json
+	handle @api {
+		reverse_proxy api:8000
+	}
+
+	handle {
+		root * /srv/portal
+		try_files {path} /index.html
+		file_server
+	}
+
+	log {
+		output stdout
+		format console
+	}
+}

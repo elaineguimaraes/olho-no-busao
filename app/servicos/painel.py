@@ -1,0 +1,91 @@
+"""Painel: resumo (contagens, por hora no horário do Rio, concordância IA x servidor) e rankings."""
+from datetime import datetime, timedelta
+from typing import Optional
+
+from sqlalchemy import case, func
+from sqlmodel import Session, select
+
+from app.models import DecisaoHumana, Denuncia, ResultadoGPS, StatusDenuncia, TipoDenuncia
+from app.schemas import HoraTotal, PainelResumo, RankingLinha, RankingVeiculo
+from app.servicos.denuncias import condicoes_periodo, ultima_decisao, ultima_verificacao
+from app.servicos.tempo import agora_utc_naive, hora_rio
+
+
+def _valor(v) -> str:
+    return v.value if hasattr(v, "value") else str(v)
+
+
+def resumo(session: Session, desde: Optional[datetime] = None, ate: Optional[datetime] = None,
+           demonstracao: Optional[bool] = None) -> PainelResumo:
+    cond = condicoes_periodo(desde, ate, demonstracao)
+    total = session.exec(select(func.count(Denuncia.id)).where(*cond)).one()
+    ultimas_24h = session.exec(
+        select(func.count(Denuncia.id)).where(*cond, Denuncia.criada_em >= agora_utc_naive() - timedelta(hours=24))
+    ).one()
+
+    por_status = {s.value: 0 for s in StatusDenuncia}
+    for s, n in session.exec(select(Denuncia.status, func.count(Denuncia.id)).where(*cond).group_by(Denuncia.status)):
+        por_status[_valor(s)] = n
+
+    por_tipo = {t.value: 0 for t in TipoDenuncia}
+    for t, n in session.exec(select(Denuncia.tipo, func.count(Denuncia.id)).where(*cond).group_by(Denuncia.tipo)):
+        por_tipo[_valor(t)] = n
+
+    ult = ultima_verificacao()
+    por_resultado_gps = {r.value: 0 for r in ResultadoGPS}
+    for r, n in session.exec(
+        select(ult.c.resultado_gps, func.count(Denuncia.id))
+        .join(ult, ult.c.denuncia_id == Denuncia.id).where(*cond).group_by(ult.c.resultado_gps)
+    ):
+        por_resultado_gps[_valor(r)] = n
+
+    horas = [0] * 24
+    for ocorrido_em in session.exec(select(Denuncia.ocorrido_em).where(*cond)):
+        horas[hora_rio(ocorrido_em)] += 1
+
+    dec = ultima_decisao()
+    decididas, aceitas = session.exec(
+        select(func.count(Denuncia.id),
+               func.coalesce(func.sum(case((dec.c.decisao_humana == DecisaoHumana.aceitou, 1), else_=0)), 0))
+        .join(dec, dec.c.denuncia_id == Denuncia.id).where(*cond)
+    ).one()
+
+    return PainelResumo(
+        total=total,
+        ultimas_24h=ultimas_24h,
+        por_status=por_status,
+        por_tipo=por_tipo,
+        por_resultado_gps=por_resultado_gps,
+        por_hora=[HoraTotal(hora=h, total=n) for h, n in enumerate(horas)],
+        concordancia_ia_operador=round(aceitas / decididas, 4) if decididas else None,
+    )
+
+
+def ranking_linhas(session: Session, limite: int = 10, desde: Optional[datetime] = None,
+                   ate: Optional[datetime] = None, demonstracao: Optional[bool] = None) -> list[RankingLinha]:
+    ult = ultima_verificacao()
+    total = func.count(Denuncia.id).label("total")
+    linhas = session.exec(
+        select(
+            Denuncia.servico, total,
+            func.sum(case((Denuncia.status == StatusDenuncia.procedente, 1), else_=0)),
+            func.sum(case((ult.c.resultado_gps == ResultadoGPS.confirmada, 1), else_=0)),
+        )
+        .outerjoin(ult, ult.c.denuncia_id == Denuncia.id)
+        .where(*condicoes_periodo(desde, ate, demonstracao))
+        .group_by(Denuncia.servico).order_by(total.desc(), Denuncia.servico).limit(limite)
+    ).all()
+    return [RankingLinha(servico=s, total=t, procedentes=p or 0, confirmadas_gps=c or 0) for s, t, p, c in linhas]
+
+
+def ranking_veiculos(session: Session, limite: int = 10, desde: Optional[datetime] = None,
+                     ate: Optional[datetime] = None, demonstracao: Optional[bool] = None) -> list[RankingVeiculo]:
+    total = func.count(Denuncia.id).label("total")
+    linhas = session.exec(
+        select(Denuncia.id_veiculo, Denuncia.servico, total,
+               func.sum(case((Denuncia.status == StatusDenuncia.procedente, 1), else_=0)))
+        .where(*condicoes_periodo(desde, ate, demonstracao), Denuncia.id_veiculo.is_not(None), Denuncia.id_veiculo != "")
+        .group_by(Denuncia.id_veiculo, Denuncia.servico)
+        .order_by(total.desc(), Denuncia.id_veiculo).limit(limite)
+    ).all()
+    return [RankingVeiculo(id_veiculo=v, servico=s, total=t, procedentes=p or 0) for v, s, t, p in linhas]

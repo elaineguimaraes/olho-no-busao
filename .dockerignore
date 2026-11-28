@@ -1,0 +1,12 @@
+.git
+.venv
+.env
+var
+data
+node_modules
+portal/node_modules
+portal/dist
+**/__pycache__
+.claude
+docs
+tests

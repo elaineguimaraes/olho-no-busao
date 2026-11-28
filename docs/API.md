@@ -1,0 +1,213 @@
+# Contrato da API (v0)
+
+Fonte da verdade entre o backend e o portal. **Mudou um campo? Atualize este arquivo no mesmo commit** e avise no canal do time. O modelo de dados está em `app/models.py`. A documentação interativa fica em `/docs` (Swagger) com o backend rodando.
+
+- **Base:** `http://localhost:8000` em desenvolvimento, `https://<dominio>` em produção.
+- **Datas:** sempre ISO 8601 em UTC com `Z` (`2026-11-28T14:05:00Z`). O portal converte para o horário do Rio (America/Sao_Paulo) só na hora de exibir.
+- **Identificadores:** `servico`, `id_veiculo`, `stop_id` e `protocolo` são sempre texto (`"006"` não é `6`).
+- **Anonimato:** nenhuma resposta traz telefone ou qualquer dado do cidadão. Não existe campo para isso.
+- **Erros:** `{"detail": "mensagem"}` com 400 (entrada inválida), 401 (sem token), 404 (não encontrado), 422 (validação do FastAPI).
+
+## Autenticação
+
+- **Leituras** (`GET`) são abertas, para o jurado navegar sem login.
+- **Ações do servidor** (`POST .../decisao`) exigem `Authorization: Bearer <PORTAL_ADMIN_TOKEN>`. O portal pede o token numa tela simples e guarda no `localStorage`.
+
+## Enumerações
+
+| Campo | Valores |
+| --- | --- |
+| `tipo` | `passou_direto`, `demora`, `nao_passou`, `desvio`, `velocidade`, `lotacao`, `conservacao`, `conduta`, `outro` |
+| `status` | `recebida`, `verificando`, `aguardando_decisao`, `procedente`, `improcedente`, `arquivada` |
+| `resultado_gps` | `confirmada`, `sem_evidencia`, `inconclusiva`, `nao_verificavel` |
+| `recomendacao` | `procedente`, `improcedente`, `inconclusiva` |
+| `decisao_humana` | `aceitou`, `rejeitou`, `ajustou` |
+| `canal` | `whatsapp`, `web` |
+
+Rótulos em português para a tela ficam no portal (ex.: `passou_direto` → "Não parou no ponto").
+
+## Objetos
+
+### `DenunciaResumo` (item da lista)
+
+```json
+{
+  "protocolo": "FO-7K3P9Q",
+  "criada_em": "2026-11-28T14:05:00Z",
+  "ocorrido_em": "2026-11-28T13:50:00Z",
+  "canal": "whatsapp",
+  "tipo": "passou_direto",
+  "servico": "483",
+  "id_veiculo": "B31003",
+  "stop_name": "Visconde de Ouro Preto",
+  "status": "aguardando_decisao",
+  "resultado_gps": "confirmada",
+  "recomendacao": "procedente",
+  "demonstracao": false
+}
+```
+
+`resultado_gps` e `recomendacao` vêm da verificação mais recente e são `null` se ainda não houver verificação.
+
+### `DenunciaDetalhe`
+
+Todos os campos de `DenunciaResumo`, mais:
+
+```json
+{
+  "descricao": "O ônibus passou direto pelo ponto, eu estava dando sinal.",
+  "latitude": -22.9519,
+  "longitude": -43.1824,
+  "stop_id": "2020O00082C0",
+  "verificacoes": [
+    {
+      "criada_em": "2026-11-28T14:05:20Z",
+      "resultado_gps": "confirmada",
+      "evidencia": "B31003 passou a 18 m do ponto às 13:51:12Z a 34 km/h, sem registro abaixo de 5 km/h entre 13:50:40Z e 13:51:40Z.",
+      "modelo_detector": "regras-gps-v1",
+      "confianca_detector": 0.82,
+      "modelo_triagem": "claude-haiku-5-5",
+      "confianca_triagem": 0.78,
+      "recomendacao": "procedente",
+      "justificativa": "O GPS mostra o veículo passando pelo ponto sem reduzir no horário relatado."
+    }
+  ],
+  "decisoes": [
+    {
+      "decisao_humana": "aceitou",
+      "resultado_final": "procedente",
+      "operador": "Ana (SMTR)",
+      "observacao": "",
+      "decidido_em": "2026-11-28T14:10:02Z"
+    }
+  ]
+}
+```
+
+`verificacoes` e `decisoes` vêm em ordem cronológica. A decisão vigente é a última.
+
+## Endpoints do portal
+
+### `GET /api/denuncias`
+
+Lista paginada. Todos os filtros são opcionais e combináveis.
+
+| Parâmetro | Exemplo | Observação |
+| --- | --- | --- |
+| `servico` | `483` | exato |
+| `id_veiculo` | `B31003` | exato |
+| `tipo` | `passou_direto` | pode repetir: `?tipo=demora&tipo=nao_passou` |
+| `status` | `aguardando_decisao` | pode repetir |
+| `resultado_gps` | `confirmada` | pode repetir |
+| `desde`, `ate` | `2026-11-28T13:00:00Z` | filtram `ocorrido_em` |
+| `demonstracao` | `false` | omitido = todas |
+| `q` | `ouro preto` | busca em `descricao` e `stop_name` |
+| `ordem` | `-criada_em` | `criada_em`, `-criada_em`, `ocorrido_em`, `-ocorrido_em` |
+| `pagina`, `por_pagina` | `1`, `50` | `por_pagina` máximo 200 (acima disso é reduzido a 200) |
+
+Resposta: `{"itens": [DenunciaResumo], "total": 128, "pagina": 1, "por_pagina": 50}`
+
+Valor fora das enumerações, `ordem` desconhecida ou data inválida devolvem 422; `desde` posterior a `ate` devolve 400.
+
+### `GET /api/denuncias/{protocolo}`
+
+Resposta: `DenunciaDetalhe`. Devolve 404 se o protocolo não existir.
+
+### `POST /api/denuncias/{protocolo}/decisao` (requer token)
+
+Corpo:
+
+```json
+{ "decisao_humana": "ajustou", "resultado_final": "improcedente", "operador": "Ana (SMTR)", "observacao": "Veículo estava em outra linha." }
+```
+
+- `resultado_final` aceita `procedente`, `improcedente` ou `arquivada`.
+- Grava uma nova `Decisao`, sem apagar as anteriores (trilha de auditoria), e atualiza o `status` da denúncia para `resultado_final`.
+- Resposta: `DenunciaDetalhe` atualizado.
+
+### `GET /api/painel/resumo`
+
+Parâmetros opcionais: `desde`, `ate`, `demonstracao`.
+
+```json
+{
+  "total": 128,
+  "ultimas_24h": 37,
+  "por_status": { "aguardando_decisao": 12, "procedente": 40, "improcedente": 21, "...": 0 },
+  "por_tipo": { "passou_direto": 33, "demora": 41, "...": 0 },
+  "por_resultado_gps": { "confirmada": 50, "sem_evidencia": 18, "inconclusiva": 30, "nao_verificavel": 30 },
+  "por_hora": [ { "hora": 0, "total": 1 }, { "hora": 1, "total": 0 } ],
+  "concordancia_ia_operador": 0.86
+}
+```
+
+- `ultimas_24h` conta as denúncias recebidas (`criada_em`) nas últimas 24 horas.
+- `por_status`, `por_tipo` e `por_resultado_gps` trazem todas as chaves da enumeração (0 quando não há). `por_resultado_gps` usa a verificação mais recente e não conta denúncias sem verificação.
+- `por_hora` tem as 24 horas, no horário do Rio, contadas por `ocorrido_em`.
+- `concordancia_ia_operador` é a fração das denúncias decididas em que `decisao_humana == "aceitou"`, olhando só a decisão vigente (a última) de cada denúncia. É `null` se não houver nenhuma decisão.
+
+### `GET /api/painel/ranking/linhas`
+
+Parâmetros opcionais: `limite` (padrão 10), `desde`, `ate`, `demonstracao`.
+
+```json
+[ { "servico": "483", "total": 21, "procedentes": 9, "confirmadas_gps": 11 } ]
+```
+
+Ordenado por `total`, do maior para o menor.
+
+### `GET /api/painel/ranking/veiculos`
+
+Mesmos parâmetros.
+
+```json
+[ { "id_veiculo": "B31003", "servico": "483", "total": 6, "procedentes": 3 } ]
+```
+
+Ignora as denúncias sem `id_veiculo`.
+
+### `GET /api/painel/mapa`
+
+Mesmos filtros de `/api/denuncias`, sem paginação, máximo de 2.000 pontos.
+
+```json
+[ { "protocolo": "FO-7K3P9Q", "latitude": -22.95, "longitude": -43.18, "tipo": "passou_direto", "status": "procedente" } ]
+```
+
+Ignora as denúncias sem coordenadas.
+
+### `GET /api/exportar/eventos.csv` e `GET /api/exportar/decisoes.csv`
+
+São os arquivos de entrega do desafio, nos formatos de `referencias/modelo-eventos.csv` e `modelo-decisoes.csv`, com `id_evento = protocolo`. Parâmetro opcional `demonstracao` (`false` para exportar só dados reais; omitido = todas). Datas em UTC com `Z`; confianças com 2 casas.
+
+- **`eventos.csv`**: uma linha por denúncia com pelo menos uma verificação, usando a mais recente. `detectado_em` = `criada_em` da verificação; `tipo`, `servico`, `id_veiculo`, `stop_id` e `descricao` da denúncia; `evidencia`, `confianca` (= `confianca_detector`) e `modelo_detector` da verificação.
+- **`decisoes.csv`**: uma linha por denúncia com decisão vigente (a última) e verificação com `modelo_triagem`, para a concordância bater com a do painel (a trilha completa fica no detalhe). Usa a verificação mais recente até `decidido_em`: `avaliado_em` = `criada_em` dela, `modelo_triagem`, `confianca_triagem`, `recomendacao` e `justificativa`. `texto_sugerido` fica vazio (não há texto sugerido na triagem de denúncias). `decisao_humana`, `operador` e `decidido_em` vêm da decisão; `texto_final` = `resultado_final` seguido de `: observacao` quando houver (ex.: `improcedente: Veículo estava em outra linha.`).
+- Nos dados de demonstração, `modelo_triagem` é `demonstracao` e a evidência começa com `[demonstração]`.
+
+## Endpoints públicos (cidadão e agente)
+
+### `GET /api/protocolo/{protocolo}`
+
+Andamento para o cidadão, sem dados internos:
+
+```json
+{ "protocolo": "FO-7K3P9Q", "tipo": "passou_direto", "servico": "483", "criada_em": "...", "status": "procedente" }
+```
+
+### `POST /api/denuncias`
+
+Usado pelo chat web e pelos testes. O agente do WhatsApp chama a mesma função de serviço por dentro.
+
+```json
+{ "canal": "web", "tipo": "passou_direto", "descricao": "...", "servico": "483", "id_veiculo": "B31003",
+  "ocorrido_em": "2026-11-28T13:50:00Z", "latitude": -22.95, "longitude": -43.18, "stop_id": null, "stop_name": null }
+```
+
+- Opcionais: `canal` (padrão `web`), `descricao`, `id_veiculo` (gravado em maiúsculas), `ocorrido_em` (omitido = agora; qualquer fuso é convertido para UTC, sem fuso = UTC; mais de 10 min no futuro devolve 422), `latitude`, `longitude`, `stop_id` e `stop_name`.
+- `servico` e `id_veiculo` têm de ser texto (`483` como número devolve 422).
+
+Resposta 201: `{"protocolo": "FO-7K3P9Q", "status": "recebida"}`. A verificação pelo GPS roda depois e muda o status para `aguardando_decisao`.
+
+### `GET /health`
+
+Resposta: `{"status": "ok", "env": "prod"}`

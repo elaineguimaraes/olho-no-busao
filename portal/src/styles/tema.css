@@ -1,0 +1,43 @@
+/*
+ * IDENTIDADE VISUAL · Olho no Busão
+ * Fonte única das cores, fontes e raios do portal. Dona: pessoa da identidade (ver docs/IDENTIDADE.md).
+ *
+ * Os valores abaixo são PROVISÓRIOS. Troque os valores, nunca os nomes: as telas usam os nomes
+ * (bg-marca, text-texto-suave, border-borda, font-titulo...). Nome novo? Documente em docs/IDENTIDADE.md.
+ * Telas e componentes NÃO usam hex nem cores cruas do Tailwind (blue-600, slate-50) para a marca.
+ */
+@theme {
+  /* Marca */
+  --color-marca: #1d4ed8;
+  --color-marca-escura: #1e3a8a;
+  --color-marca-clara: #dbeafe;
+  --color-destaque: #f59e0b;
+
+  /* Superfícies e texto */
+  --color-fundo: #f8fafc;
+  --color-superficie: #ffffff;
+  --color-borda: #e2e8f0;
+  --color-texto: #0f172a;
+  --color-texto-suave: #475569;
+  --color-texto-invertido: #ffffff;
+
+  /* Semânticas (selos do GPS e de status) */
+  --color-sucesso: #15803d;
+  --color-sucesso-fundo: #dcfce7;
+  --color-perigo: #b91c1c;
+  --color-perigo-fundo: #fee2e2;
+  --color-alerta: #b45309;
+  --color-alerta-fundo: #fef3c7;
+  --color-neutro: #475569;
+  --color-neutro-fundo: #f1f5f9;
+  --color-demonstracao: #7c3aed;
+  --color-demonstracao-fundo: #ede9fe;
+
+  /* Tipografia */
+  --font-titulo: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-texto: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+
+  /* Forma */
+  --radius-cartao: 0.75rem;
+  --radius-selo: 9999px;
+}
