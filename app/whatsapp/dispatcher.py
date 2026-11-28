@@ -35,10 +35,7 @@ MSG_INDISPONIVEL = "Estou com instabilidade agora e não consegui responder. Ten
 MSG_SO_TEXTO = "Por aqui eu entendo texto e localização. Pode escrever o que aconteceu?"
 # WhatsApp Web/Desktop não exibem mensagens interativas ("Não foi possível carregar a mensagem").
 # Por isso o texto do agente vai sempre em mensagem simples e o botão segue numa mensagem curta à parte.
-MSG_BOTAO_LOCALIZACAO = (
-    "Para enviar sua localização: toque no 📎 (clipe) > *Localização*. "
-    "No computador não dá: só pelo celular — ou escreva o nome do ponto, da rua ou de uma referência."
-)
+MSG_BOTAO_LOCALIZACAO = "📎 Clipe > *Localização* (no celular), ou escreva a rua ou o ponto."
 
 ETAPA_AGENTE = "agente"
 

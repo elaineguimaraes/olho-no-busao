@@ -109,7 +109,10 @@ def ponto_mais_proximo(lat: float, lon: float) -> dict:
 _PALAVRAS_VAZIAS = {
     "rua", "r", "av", "avenida", "estrada", "estr", "praca", "pca", "largo", "travessa", "tv", "ponto", "parada",
     "onibus", "perto", "frente", "esquina", "de", "da", "do", "das", "dos", "e", "o", "a", "os", "as", "no", "na",
-    "nos", "nas", "em", "ao", "com", "bairro", "estou", "to", "aqui",
+    "nos", "nas", "em", "ao", "com", "bairro", "estou", "to", "aqui", "quase", "sentido", "indo", "para", "pra",
+    # títulos comuns em nome de rua: sozinhos não distinguem ("General Glicério" não é "General Olímpio")
+    "general", "marechal", "almirante", "presidente", "professor", "doutor", "dr", "padre", "ministro", "visconde",
+    "barao", "conde", "conselheiro", "engenheiro", "senador", "deputado", "santa", "santo", "sao", "nossa", "senhora",
 }
 _SINONIMOS = {"xv": "quinze"}  # Praça XV = Praça Quinze de Novembro no GTFS
 MIN_ACERTO = 0.5  # fração mínima das palavras do texto que aparecem no nome do ponto
@@ -128,15 +131,36 @@ def _nomes_normalizados(g) -> list[tuple[str, str, list[str]]]:
     return cache["nomes"]
 
 
-def buscar_ponto(texto: str) -> dict:
-    """Pontos cujo nome (stop_name do GTFS) mais se parece com o texto: nome do ponto, rua, referência."""
+def _pontos_da_linha(g, servico: str) -> list[str]:
+    """stop_ids da linha (todos os sentidos), na ordem do trajeto, sem repetir."""
+    sv = str(servico).strip().upper()
+    vistos: dict[str, None] = {}
+    for shape, info in g.info.items():
+        if str(info[0]).upper() == sv:
+            for _, sid in g.seq.get(shape, []):
+                vistos.setdefault(sid, None)
+    return list(vistos)
+
+
+def buscar_ponto(texto: str, servico: str | None = None) -> dict:
+    """Pontos cujo nome (stop_name do GTFS) mais se parece com o texto: nome do ponto, rua, referência.
+
+    Com `servico`, procura só entre os pontos dessa linha. No GTFS os pontos costumam ter o nome da rua
+    transversal ("Pires de Almeida"), não da rua por onde o ônibus passa; se nada bater, devolve a lista de
+    pontos da linha para o modelo escolher o mais provável.
+    """
     consulta = _normalizar(texto)[:100]
     palavras = [_SINONIMOS.get(p, p) for p in consulta.split() if p not in _PALAVRAS_VAZIAS] or consulta.split()
     if not palavras:
         return {"erro": "Escreva o nome do ponto, da rua ou de uma referência."}
     g = _g()
+    da_linha = set(_pontos_da_linha(g, servico)) if servico else None
+    if servico and not da_linha:
+        return {"pontos": [], "mensagem": f"A linha {servico} não existe no GTFS. Confirme a linha com o cidadão."}
     achados = []
     for sid, nome, tokens in _nomes_normalizados(g):
+        if da_linha is not None and sid not in da_linha:
+            continue
         acertos = sum(1 for p in palavras if any(t.startswith(p) for t in tokens) or (len(p) > 3 and p in nome))
         fracao = acertos / len(palavras)
         if fracao >= MIN_ACERTO:
@@ -149,6 +173,11 @@ def buscar_ponto(texto: str) -> dict:
         nome, lat, lon = g.pontos[sid]
         pontos.append({"stop_id": sid, "nome": nome, "lat": round(float(lat), 6), "lon": round(float(lon), 6),
                        "linhas": sorted({x["servico"] for x in _linhas(g, sid)})})
+    if not pontos and servico:
+        nomes = [{"stop_id": sid, "nome": g.pontos[sid][0]} for sid in _pontos_da_linha(g, servico)][:80]
+        return {"pontos": [], "pontos_da_linha": nomes,
+                "mensagem": "Nenhum ponto da linha com esse nome. Os pontos têm nome de rua transversal: escolha o "
+                            "mais provável pelo que o cidadão disse (rua, esquina, sentido) e confirme com ele."}
     if not pontos:
         return {"pontos": [], "mensagem": "Não achei ponto com esse nome. Peça outra referência (rua, esquina, ponto conhecido)."}
     return {"pontos": pontos}
@@ -318,7 +347,9 @@ DEFINICOES: list[dict] = [
                     "referência ou o bairro em vez de mandar a localização. Devolve stop_id, nome, lat/lon e linhas; "
                     "siga com prever_chegada.",
      "input_schema": {"type": "object", "properties": {"texto": {"type": "string", "description":
-                      "O que o cidadão escreveu sobre o lugar, ex.: 'Almirante Barroso', 'Praça XV'."}},
+                      "O que o cidadão escreveu sobre o lugar, ex.: 'Almirante Barroso', 'Praça XV'."},
+                      "servico": {"type": "string", "description": "A linha, se o cidadão disse. Restringe aos pontos "
+                                  "dessa linha (recomendado)."}},
                       "required": ["texto"]}},
     {"name": "linhas_do_ponto",
      "description": "Linhas (servico) e destinos que param num ponto (stop_id).",

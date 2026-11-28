@@ -613,3 +613,10 @@ def test_registrar_confere_se_a_linha_passa_no_local(session, gtfs_sintetico, ag
     assert r["protocolo"].startswith("FO-")
     # desvio é justamente estar fora do trajeto: não pede confirmação
     assert "protocolo" in ferramentas.registrar_denuncia(tipo="desvio", servico="483", descricao="x", stop_id="P2")
+
+
+def test_buscar_ponto_restrito_a_linha(gtfs_sintetico):
+    assert [p["stop_id"] for p in ferramentas.buscar_ponto("Ponto 2", servico="999")["pontos"]] == ["P2"]
+    r = ferramentas.buscar_ponto("Rua Inexistente", servico="999")
+    assert r["pontos"] == [] and [p["stop_id"] for p in r["pontos_da_linha"]] == ["P1", "P2", "P3"]
+    assert "não existe" in ferramentas.buscar_ponto("Ponto 2", servico="483")["mensagem"]
