@@ -269,7 +269,7 @@ cp .env.example .env                                   # ANTHROPIC_API_KEY para 
 .venv/Scripts/python -m app.motor.calibracao           # gera var/calibracao.json
 .venv/Scripts/python -m app.seed                       # denúncias de demonstração
 .venv/Scripts/python -m uvicorn app.main:app --reload  # API em http://localhost:8000 (Swagger em /docs)
-.venv/Scripts/python -m pytest -q                      # 185 testes automatizados (15h)
+.venv/Scripts/python -m pytest -q                      # 211 testes automatizados (16h)
 cd portal && npm install && npm run dev                # portal em http://localhost:5173
 ```
 

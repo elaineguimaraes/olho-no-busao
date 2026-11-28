@@ -1,75 +1,46 @@
-# Revisão de conformidade: 28/11/2026, 15h28 (envio às 17h30, faltam 2h02)
+# Revisão final · 28/11/2026 16h23 (faltam ~65 min para as 17h30)
 
-Revisor. Base: `main` em `11a088e`, limpo. Li por inteiro as regras oficiais (`data/builders-day-rio/README.md` e `mobilidade/README.md`) e `docs/REGRAS.md`. Olhei o diff desde a última revisão (`562c45f..11a088e`: Supabase Auth, site público, `montar_entrega.py --do-portal`). O `.env` não foi lido.
+**Veredito:** o produto está pronto por dentro (211 testes ok, build ok, regra de corte ok, CSVs aceitos), mas **hoje a entrega desclassifica**: não há URL de deploy nem nome do time no README, e o envio pelo formulário ainda não ocorreu.
 
-## 1. Veredito
-
-**Ainda não pode entregar.** O código está conforme: regra de corte ok, seed marcado, anonimato ok, modelo registrado, sem segredo no git, CSVs aceitos, **192 testes passando** e build do portal ok. O que desclassifica continua sendo o README sem a URL do deploy (E6/R8). Há um risco novo de segurança: qualquer conta do Supabase entra no portal.
-
-## 2. Bloqueadores [DQ]
+## BLOQUEADORES [DQ]
 
 | ID | Problema | Evidência | Correção |
 | --- | --- | --- | --- |
-| E6, R8, T1 | Não há URL do deploy. Não consegui testar o deploy | `README.md:12`, `:20`, `:22`, `:75`, `:89` com `[PREENCHER: https://...]` | Pôr a URL real e testar `/`, `/chat`, `/consulta` e `/login` numa aba anônima, de outra rede |
-| E6 (condicional) | O passo 3 do jurado depende de um usuário de demonstração no Supabase, enviado "por canal privado". Não vi evidência de que o usuário exista nem de qual é o canal | `README.md:22`, `:89` | Criar o usuário (com `user_metadata.nome`) e combinar o canal com a organização. O README já diz que os passos 1 e 2 não pedem login: manter assim |
-| W1 | Tipo do número do WhatsApp não informado | `README.md:13`, `:83`, `:85`, `:261` | Se for número de teste, escrever "use o chat web". O `/chat` público cobre o W1 |
+| E6/R8 | URLs de deploy em `[PREENCHER]` | `README.md:12,20,22,75,89` | Elaine: publicar e preencher as 5 ocorrências |
+| R1/E3 | Nome do time em `[PREENCHER]` | `README.md:9` (e `:14` vídeo, opcional) | Qualquer um, 2 min |
+| W1 | Decisão sobre o número de teste da Meta em aberto | `README.md:85` | Elaine: preencher (chat web já é o fallback documentado em `README.md:73`) |
+| E4 | Envio pelo formulário até 17h30 | `data/builders-day-rio/README.md:18` | Enviar links do repo e do deploy; entrega progressiva é aceita — **enviar uma versão já às ~17h00** |
 
-**Conforme (verificado):**
+## FALTA (pesa na nota, com dono e limite)
 
-- **E1:** 40 commits, o primeiro em `2026-11-28 11:47:24 -0300`; `.git` criado às 11:17:54. Há commits da Agatha Ribeiro (`cfebe6f`, `46799c9`).
-- **E5:** o remoto é `github.com/elaineguimaraes/olho-no-busao`. A visibilidade pública não foi verificada.
-- **D1:** `app/motor/gps.py:67-69` (`r.t < T and r.m < T`). Nada do motor mudou desde a última revisão.
-- **D9/E7:** `app/seed.py:1-9`, `:189` (`demonstracao=True`, `modelo_triagem="demonstracao"`). O selo existe no portal (`ProvedorDemonstracao.tsx`, `TabelaDenuncias.tsx`). As páginas novas (`LandingPage.tsx`, `ConsultaProtocolo.tsx`, `Login.tsx`) não têm número nem estatística fixos.
-- **D8 (anonimato):** `app/models.py:81-125` não tem campo de telefone, wa_id ou nome. Nenhum log grava número sem máscara. O Supabase guarda só as contas dos servidores (`app/servicos/supabase_auth.py:1-6`). O cache usa o SHA-256 do token de sessão do servidor, não de dado do cidadão.
-- **T6:** detector `regras-gps-v1` (`models.py:108`), verificador `claude-haiku-5-5` (`config.py:32`), gravado em cada verificação (`servicos/verificacao.py:97`).
-- **Segredos:** `git ls-files` mostra só `.env.example` e `portal/.env.example`. Nenhuma chave (`eyJ…`, `sk-ant-`, `EAA…`) no repositório. A anon key do Supabase vai para o JS por build arg e é pública por desenho (`Dockerfile:12-17`).
-- **T2 a T4:** `validar_entrega.py` mostra principal 42.480/42.480, adicional 226/226, 539 eventos e "OK, formato aceito". Avisos: 38 previsões a mais de 60 min e `decisoes.csv` não encontrado.
-
-## 3. Riscos de nota
-
-| Critério | Nota | Por quê | Ação que sobe 1 ponto |
+| Item | Evidência | Dono | Até |
 | --- | --- | --- | --- |
-| Engenharia (×3) / segurança | 3 | **Novo:** `exigir_token` aceita **qualquer** usuário válido do Supabase (`app/api/portal.py:31-46`; `supabase_auth.py:26-30` não confere papel). O cadastro do Supabase vem **aberto por padrão**, e a anon key está no JS. Qualquer pessoa pode chamar `/auth/v1/signup`, entrar, ler todas as denúncias e decidir. O `README.md:89` afirma "não há cadastro aberto", o que depende do painel e não foi verificado | Desligar "Allow new users to sign up" no Supabase **e** exigir `app_metadata.role == "servidor"` (ou uma lista de e-mails no `.env`) em `supabase_auth._operador`, com um teste |
-| Impacto Real (×6) | 3 | 78,6% nos exemplos (revisão das 13h38), contra 41,4% e 46%. Ainda sem deploy confirmado e sem decisão real | Deploy no ar e 15 a 20 decisões reais com a concordância medida |
-| Fluxo Agêntico (×4) | 3 | Agente com ferramentas, verificador de outro modelo, humano decide e o operador fica registrado pelo login (`portal.py:101-103`, um ganho de rastreabilidade). Mas `decisoes.csv` não existe, e `texto_sugerido` sai vazio | Gerar `decisoes.csv` com decisões reais; preencher `texto_sugerido` |
-| Produto (×3) | 2 | Sem link. Site público, consulta de protocolo e login deixam o fluxo mais claro do que antes | URL e usuário de demonstração funcionando |
-| R7 (o que veio pronto) | — | README e CLAUDE.md estão iguais nas bibliotecas e incluem o Supabase. **Faltam nos dois:** Leaflet e react-leaflet (`portal/package.json`), os tiles do OpenStreetMap (`MapaDenuncias.tsx:63`), Google Fonts Inter e Plus Jakarta Sans (`portal/index.html:7`), tzdata, pytest e oxlint | Acrescentar em `README.md:285-286` e `CLAUDE.md:77-78` |
-| Privacidade do servidor | — | Sem `user_metadata.nome`, o operador registrado é o **e-mail** (`supabase_auth.py:29`), que vai para o `decisoes.csv` de um repositório público | Preencher `nome` em cada usuário do Supabase |
+| `decisoes.csv` não existe na raiz (T5/T7, Nível 3); banco tem 1 decisão real para exportar | `scripts/validar_entrega.py`: "decisoes.csv: não encontrado" | Pessoa 3/4 | 17h00 |
+| 38 previsões >60 min depois de `feita_em` no caso principal (contam como erro) | aviso do validador | Pessoa 3 | 16h50 (se não der, ignorar: 38/42.480) |
+| Testes citados como "185" (reais: **211 passed**) | `roteiro-base.md:122`, `numeros.md:54`; `pytest -q` desta revisão | Pessoa 4 (apresentador) | 17h00 |
+| `[A PREENCHER]` na apresentação: prints (slides 6, 7, 9), concordância (slide 10 / `roteiro-base.md:104`), QR/link (slide 13), "onde está no ar" (`:121`) | `roteiro-base.md:70,75,97,104,121,126`; `numeros.md:46-47` | Pessoa 4, após o deploy | 17h15 |
+| Concordância IA×servidor com **1** decisão não sustenta um %: decidir mais alertas reais no portal ou não citar o número | `numeros.md:47` | Pessoa 4 + quem decidir no portal | 17h15 |
+| Roteiro soma ~5min40; cortar 10 s (o próprio roteiro sugere o slide 12) | `roteiro-base.md:3` | Pessoa 4 | antes do pitch |
+| Custo da dor e limitações do WhatsApp em `[PREENCHER]` | `README.md:31,261` | Elaine | remover se não houver fonte |
 
-## 4. Divergências
+## PODE IGNORAR (verificado, ok)
 
-- `README.md:272` fala em "185 testes", mas hoje são 192.
-- `README.md:89` afirma "não há cadastro aberto", o que não é garantido pelo código (ver acima).
-- O `PLANO.md` não foi reconferido nesta revisão.
+- **E1:** primeiro commit 28/11 11:47 BRT, todos depois das 10h (`git log --reverse`). Remoto GitHub existe (`origin`); visibilidade pública não verificada daqui — conferir no site ao enviar.
+- **D1:** regra de corte implementada em `app/motor/gps.py:67-69` (`disponiveis`: `r.t < T and r.m < T`) e reaplicada em `app/motor/eventos.py`, `app/motor/regras.py`, `app/servicos/fila.py`, `app/servicos/verificacao.py`.
+- **D2/D4:** `its.mobilidade.rio` só em `app/motor/aovivo.py` (GPS ao vivo do dia, com paginação igual ao script da organização); nada busca os casos principal/adicional na API.
+- **D9/E7:** `app/seed.py` marca tudo com `demonstracao=True` e evidência "[demonstração]"; o banco tem 0 com `demonstracao=true`, logo as 24 denúncias são reais. Nenhum array fixo de denúncias/previsões no `portal/src` (grep limpo).
+- **T2/T3/T4:** validador: "OK, formato aceito" (42.480/42.480, 226/226, 539 eventos). `modelo_detector=regras-gps-v1` ≠ verificador `claude-haiku-5-5` (T6 ok).
+- **Pytest:** 211 passed. **Portal:** `npm run build` exit 0 (só aviso de chunk >500 kB).
+- **"O que veio pronto":** README é a versão completa e o CLAUDE.md remete a ele; compatíveis.
+- **Canal privado:** declarado em `README.md:22` e `:89`, como pede `data/builders-day-rio/README.md:79`.
+- Divergências checklist × regras oficiais: nenhuma encontrada.
 
-## 5. Apresentação
+## Próximas 3 ações
 
-| Arquivo / trecho | Problema | Correção |
-| --- | --- | --- |
-| `roteiro-base.md:3` e os tempos | O roteiro ainda soma 340 s (5min40), acima do limite de 5min30 | Cortar 25 s ou mais |
-| `funcionalidades.md:85`, `:87`; `roteiro-base.md:114` | O texto ainda fala em "token" salvo no navegador. Agora o acesso é por login de servidor (Supabase) | Trocar por "login de servidor" e deixar a sessão aberta no navegador da demo |
-| `roteiro-base.md:122`, `numeros.md:54` | Dizem 185 testes; hoje são 192 | Atualizar com o número final |
-| `roteiro-base.md:121` | "Container com HTTPS" não foi verificado | Só depois de abrir o link |
-| Slides com `[A PREENCHER]` (`:70`, `:75`, `:97`, `:104`, `:126`) | Faltam prints, a concordância, o QR e o link | Depois do deploy e das decisões reais |
+1. **Elaine (agora):** deploy no ar + preencher os `[PREENCHER]` do README (linhas 9, 12, 20, 22, 75, 85, 89) + **enviar o formulário às ~17h00** (entrega progressiva; reenviar se atualizar).
+2. **Pessoa 3/4 (até 17h00):** exportar `decisoes.csv` com a(s) decisão(ões) reais e rodar `validar_entrega.py` de novo; decidir mais alertas no portal para a concordância ter amostra.
+3. **Pessoa 4 (até 17h15):** fechar a apresentação: 211 testes, prints, QR/link, concordância só se real, cortar 10 s.
 
-## 6. Ações (em ordem)
+## Para o apresentador
 
-1. **Até 15h50 (Elaine):** deploy no ar (`APP_ENV=prod`, build args `VITE_SUPABASE_*`). URL em `README.md:12`, `:20`, `:22`, `:75`, `:89`. No Supabase: **desligar o cadastro aberto**, criar o usuário de demonstração com `nome`, testar o login numa aba anônima e combinar o canal privado.
-2. **Até 16h10 (dev):** em `app/servicos/supabase_auth.py:26-30`, aceitar só quem tem `app_metadata.role == "servidor"`, com um teste em `tests/test_supabase_auth.py`. Corrigir R7 (`README.md:285-286`, `CLAUDE.md:77-78`) e o número de testes (`README.md:272`).
-3. **16h10 às 16h50 (time):** denúncias reais pelo chat e decisões no portal. Baixar os CSVs pelo painel, rodar `montar_entrega.py --do-portal …`, depois `validar_entrega.py`, e commitar `eventos.csv` e `decisoes.csv`. Depois: roteiro em até 5min15, "token" trocado por "login" e o número de testes final.
-
-## 7. Para o apresentador
-
-**Pode usar:**
-
-- **192 testes automatizados passando.** Fonte: `.venv/Scripts/python -m pytest -q`, às 15h28, em `11a088e`.
-- **42.480/42.480 e 226/226 pedidos respondidos; 539 eventos candidatos.** Fonte: `scripts/validar_entrega.py`, às 15h28.
-- **O servidor entra com login próprio, e a decisão fica registrada em nome de quem está logado.** Fonte: `app/api/portal.py:101-103`.
-- **Nenhum telefone ou nome do cidadão fica guardado:** o Supabase guarda só as contas dos servidores. Fonte: `app/models.py:81-125`, `app/servicos/supabase_auth.py:1-6`.
-
-**Ainda não pode afirmar:**
-
-- Que o produto está no ar ou com HTTPS.
-- Que "só servidores autorizados entram": isso depende do cadastro fechado no Supabase, ainda não verificado.
-- Concordância IA × servidor e número de denúncias reais.
-- Texto sugerido pela IA para o aviso ao público.
+Pode afirmar (com fonte desta revisão, 16h23): 211 testes passando (`pytest -q`); 42.480/42.480 e 226/226 previsões, 539 eventos, formato aceito (`validar_entrega.py`); 24 denúncias reais no banco, 0 de demonstração; regra de corte em `app/motor/gps.py:67`. **Não afirmar ainda:** URL no ar, concordância IA×servidor em %, tempo até o alerta.
