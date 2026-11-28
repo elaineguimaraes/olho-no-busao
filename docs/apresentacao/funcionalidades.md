@@ -1,6 +1,6 @@
 # Olho no Busão · Funcionalidades (para a apresentação)
 
-Situação às 14h40, conferida no código. Para montar os slides 5 a 9 do `roteiro-base.md`. Números só de `numeros.md`.
+Situação às 14h10, conferida no código. Para montar os slides 5 a 9 do `roteiro-base.md`. Números só de `numeros.md`.
 
 **Selos:** **Pronto** = funciona e tem teste; vira **No ar** quando a Elaine confirmar no deploy às 16h45. **Hoje à tarde** = em construção. **Próximo passo** = ideia para depois do hackathon (não mostrar como feito).
 

@@ -1,4 +1,4 @@
-# Olho no Busão · Apresentação base (versão 3, 14h30)
+# Olho no Busão · Apresentação base (versão 3, 14h10)
 
 Para a designer montar a apresentação final, que será projetada. Pitch de **6 minutos**. **Fala no máximo 5min30**: o roteiro soma cerca de 5min40, então corte 10 s (sugestão: slide 12), com 13 slides. A identidade visual está em `docs/IDENTIDADE.md`. **Todo número usado aqui está em `docs/apresentacao/numeros.md`, com fonte.**
 
@@ -39,7 +39,7 @@ Fluxo em 4 blocos, da esquerda para a direita:
 - *Visual:* diagrama com ícones, na cor `marca`.
 
 ## 5. Funcionalidades (40 s)
-Duas colunas: **Para o cidadão** e **Para a Prefeitura**. Cada item leva um selo. Situação às 14h30, conferida no código. **Às 16h45 a Elaine confirma no deploy:** "Pronto" só vira **No ar** se funcionar na demo; se não funcionar, o item vai para "Próximo passo".
+Duas colunas: **Para o cidadão** e **Para a Prefeitura**. Cada item leva um selo. Situação às 14h10, conferida no código. **Às 16h45 a Elaine confirma no deploy:** "Pronto" só vira **No ar** se funcionar na demo; se não funcionar, o item vai para "Próximo passo".
 
 | Para o cidadão | Selo |
 | --- | --- |
