@@ -169,6 +169,8 @@ export interface PaginaDenuncias {
 export interface Resumo {
   total: number
   ultimas_24h: number
+  /** cidadao = denúncias anônimas; gps = alertas do detector. O resumo conta os dois. */
+  por_origem: Record<Origem, number>
   por_status: Record<Status, number>
   por_tipo: Record<Tipo, number>
   por_resultado_gps: Record<ResultadoGps, number>

@@ -31,8 +31,8 @@ function Enquadrar({ pontos }: { pontos: PontoMapa[] }) {
 }
 
 export default function MapaDenuncias() {
-  // Igual ao resumo: só denúncias de cidadãos.
-  const q = useMapa({ origem: 'cidadao' })
+  // Igual ao resumo: a fila inteira (denúncias de cidadãos e alertas do GPS).
+  const q = useMapa({})
   const pontos = q.data ?? []
   return (
     <Bloco

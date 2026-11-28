@@ -199,12 +199,13 @@ Corpo:
 
 ### `GET /api/painel/resumo`
 
-Parâmetros opcionais: `desde`, `ate`, `demonstracao`. O resumo e os rankings contam **só denúncias de cidadãos** (`origem=cidadao`): alertas do GPS não inflam o ranking de denúncias. Para ver os alertas, use `GET /api/denuncias?origem=gps`.
+Parâmetros opcionais: `desde`, `ate`, `demonstracao`. O resumo conta **tudo o que está na fila do servidor**: denúncias de cidadãos e alertas do GPS, com a divisão em `por_origem`. Assim os totais batem com a lista e com `decisoes.csv`. Os rankings de linhas e ônibus contam **só denúncias de cidadãos**.
 
 ```json
 {
   "total": 128,
   "ultimas_24h": 37,
+  "por_origem": { "cidadao": 108, "gps": 20 },
   "por_status": { "aguardando_decisao": 12, "procedente": 40, "improcedente": 21, "...": 0 },
   "por_tipo": { "passou_direto": 33, "demora": 41, "...": 0 },
   "por_resultado_gps": { "confirmada": 50, "sem_evidencia": 18, "inconclusiva": 30, "nao_verificavel": 30 },

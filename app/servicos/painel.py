@@ -1,6 +1,7 @@
 """Painel: resumo (contagens, por hora no horário do Rio, concordância IA x servidor) e rankings.
 
-Conta só denúncias de cidadãos (origem=cidadao): os alertas do GPS não inflam o ranking de denúncias.
+O resumo conta tudo o que está na fila do servidor (denúncias de cidadãos e alertas do GPS), com a divisão em
+`por_origem`, para bater com a lista e com decisoes.csv. Os rankings de "mais denunciadas" contam só cidadãos.
 """
 from datetime import datetime, timedelta
 from typing import Optional
@@ -25,7 +26,7 @@ def _valor(v) -> str:
 
 def resumo(session: Session, desde: Optional[datetime] = None, ate: Optional[datetime] = None,
            demonstracao: Optional[bool] = None) -> PainelResumo:
-    cond = _cond(desde, ate, demonstracao)
+    cond = condicoes_periodo(desde, ate, demonstracao)
     total = session.exec(select(func.count(Denuncia.id)).where(*cond)).one()
     ultimas_24h = session.exec(
         select(func.count(Denuncia.id)).where(*cond, Denuncia.criada_em >= agora_utc_naive() - timedelta(hours=24))
@@ -34,6 +35,10 @@ def resumo(session: Session, desde: Optional[datetime] = None, ate: Optional[dat
     por_status = {s.value: 0 for s in StatusDenuncia}
     for s, n in session.exec(select(Denuncia.status, func.count(Denuncia.id)).where(*cond).group_by(Denuncia.status)):
         por_status[_valor(s)] = n
+
+    por_origem = {o.value: 0 for o in Origem}
+    for o, n in session.exec(select(Denuncia.origem, func.count(Denuncia.id)).where(*cond).group_by(Denuncia.origem)):
+        por_origem[_valor(o)] = n
 
     por_tipo = {t.value: 0 for t in TipoDenuncia}
     for t, n in session.exec(select(Denuncia.tipo, func.count(Denuncia.id)).where(*cond).group_by(Denuncia.tipo)):
@@ -63,6 +68,7 @@ def resumo(session: Session, desde: Optional[datetime] = None, ate: Optional[dat
         total=total,
         ultimas_24h=ultimas_24h,
         por_status=por_status,
+        por_origem=por_origem,
         por_tipo=por_tipo,
         por_resultado_gps=por_resultado_gps,
         por_hora=[HoraTotal(hora=h, total=n) for h, n in enumerate(horas)],

@@ -101,7 +101,7 @@ Duas colunas: **Para o cidadão** e **Para a Prefeitura**. Cada item leva um sel
 | --- | --- | --- |
 | 1. Previsão de chegada | 90% dos casos com erro de até 2 min | **78,6%** nos 5 exemplos oficiais (3.295 de 4.193 pedidos com resposta conhecida; linha de base oficial nos mesmos exemplos: de 26,1% a 46,9%). 100% dos 42.480 pedidos do caso principal respondidos |
 | 2. Detector de eventos | Alerta em até 2 min | **539** eventos candidatos com evidência (231 comboios, 182 buracos, 126 desvios) nos sábados 03 e 10/01/2026 do caso principal |
-| 3. Triagem com humano | 85% de concordância IA × operador | **[A PREENCHER]**% (denúncias e alertas do GPS decididos pelo time no dia) |
+| 3. Triagem com humano | 85% de concordância IA × operador | **80,6%** (25 de 31 decisões reais do dia, denúncias e alertas do GPS); abaixo da meta, e o número aponta onde calibrar o verificador |
 
 - *Sobre o 78,6%:* validação honesta. O motor foi calibrado só com outros sábados (07 e 14/11), sem o dia avaliado (21/11). A nota dos casos principal e adicional é calculada pelos jurados: não cite número para eles.
 - *Visual sugerido:* barras por linha (629, 557, 483, 867, 863), nossa barra ao lado da linha de base, com a meta de 90% tracejada. Valores em `numeros.md`.
@@ -118,12 +118,12 @@ Duas colunas: **Para o cidadão** e **Para a Prefeitura**. Cada item leva um sel
 - Lida com dado sujo: relógio errado, registros repetidos (cerca de 4%), ônibus sem trajeto (22% dos registros). Na dúvida, o resultado é "inconclusivo", nunca "improcedente".
 - Só usa o dado disponível no momento da previsão (regra de corte da SMTR).
 - Testamos e descartamos: corrigir a previsão pelo ritmo recente do ônibus piorou o resultado, então ficou desligado.
-- Stack: Python (FastAPI), React, Claude (Anthropic), WhatsApp Cloud API, num container com HTTPS. [A PREENCHER: onde está no ar]
-- Testes automatizados: 211 às 16h [A PREENCHER: número final de `pytest -q`].
+- Stack: Python (FastAPI), React, Claude (Anthropic), WhatsApp Cloud API, num container com HTTPS, no ar em https://vps-testes-olho-no-busao.araxxs.easypanel.host (atalho: https://tinyurl.com/olhonobusao).
+- Testes automatizados: 232 (`pytest -q`, 17h22).
 
 ## 13. Próximos passos e encerramento (20 s)
 - Próximos passos: "me avise quando chegar", regularidade de cada linha (intervalo real × planejado; frota na rua × prevista), mapa dos pontos críticos da cidade, qualidade do GPS por operadora, integração com a central de atendimento da Prefeitura e feed aberto para apps de transporte (GTFS-realtime).
-- **Teste agora:** QR code do WhatsApp e link do portal. **[A PREENCHER: QR e link]**
+- **Teste agora:** QR code do WhatsApp e link do portal. portal https://tinyurl.com/olhonobusao e WhatsApp wa.me/5521990874921 (a designer gera o QR desses dois links).
 - Olho no Busão · Saiba quando chega. Avise quando falha.
 
 ---

@@ -43,15 +43,15 @@ Atualizado: 28/11/2026, por volta de 13h30.
 
 | Número | Valor | Fonte / comando |
 | --- | --- | --- |
-| Denúncias reais recebidas no dia | [A PREENCHER] | portal (filtro sem demonstração) |
-| Concordância IA × servidor (meta 85%) | [A PREENCHER] | `decisoes.csv`, **só decisões reais do dia**, nunca as de demonstração |
+| Denúncias reais recebidas no dia | **31** na fila: 11 denúncias de cidadãos + 20 alertas do GPS. Decididas: 25 procedentes, 2 improcedentes, 4 arquivadas; **9 viraram ação de fiscalização em campo** | banco de produção (Supabase), `demonstracao = false`, às 17h22 de 28/11 |
+| Concordância IA × servidor (meta 85%) | **80,6%** (25 de 31 decisões aceitaram a recomendação; 6 ajustadas), abaixo da meta. Às 17h22 | `decisoes.csv`, **só decisões reais do dia**, nunca as de demonstração |
 | Modelos | detector `regras-gps-v1`; verificador `claude-haiku-5-5`; atendimento `claude-sonnet-5-5` | `app/motor/regras.py` (`MODELO_DETECTOR`), `app/config.py` |
 
 ## Engenharia
 
 | Número | Valor | Fonte / comando |
 | --- | --- | --- |
-| Testes automatizados | 211 às 16h [A PREENCHER: número final] | `python -m pytest -q` |
+| Testes automatizados | **232** às 17h22 | `python -m pytest -q` |
 | Calibração na subida do container | cerca de 2 s | comentário do `Dockerfile` |
 | Linhas e pontos do GTFS | [A PREENCHER se for citar] | `referencias/gtfs_schedule.zip` |
 

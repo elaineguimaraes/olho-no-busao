@@ -191,6 +191,7 @@ class HoraTotal(BaseModel):
 class PainelResumo(BaseModel):
     total: int
     ultimas_24h: int
+    por_origem: dict[str, int]
     por_status: dict[str, int]
     por_tipo: dict[str, int]
     por_resultado_gps: dict[str, int]

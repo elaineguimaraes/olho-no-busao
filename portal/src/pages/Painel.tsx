@@ -1,5 +1,5 @@
 // Painel (/) segundo docs/PORTAL.md, P0 1 + P1 (mapa, exportação e atualização a cada 15 s).
-// O resumo, os rankings e o mapa contam só denúncias de cidadãos (alertas do GPS ficam na lista).
+// O resumo e o mapa contam a fila inteira (denúncias de cidadãos e alertas do GPS); os rankings, só cidadãos.
 import { lazy, Suspense } from 'react'
 import { useResumo } from '../api/hooks'
 import { useAtualizacaoAutomaticaPainel } from '../api/hooksPainel'
@@ -25,7 +25,7 @@ export default function Painel() {
         <div>
           <h1 className="font-titulo text-2xl font-extrabold text-texto">Painel</h1>
           <p className="mt-1 text-sm text-texto-suave">
-            Denúncias anônimas de cidadãos, conferidas pelo GPS da SMTR. Atualiza a cada 15 s.
+            Denúncias anônimas de cidadãos e alertas do GPS da SMTR, na mesma fila do servidor. Atualiza a cada 15 s.
           </p>
         </div>
         <Exportacao />

@@ -2,13 +2,11 @@
 // Cada gráfico tem título (Bloco), legenda/eixos legíveis e um resumo em texto para leitor de tela.
 import { Bar, BarChart, CartesianGrid, Rectangle, ResponsiveContainer, Tooltip, XAxis, YAxis, type BarShapeProps } from 'recharts'
 import { ROTULO_ETAPA, ROTULO_RESULTADO_GPS, ROTULO_TIPO } from '../../api/rotulos'
-import { ETAPAS, RESULTADOS_GPS, TIPOS, type Etapa, type Resumo, type Tipo } from '../../api/tipos'
+import { ETAPAS, RESULTADOS_GPS, TIPOS, type Etapa, type Resumo } from '../../api/tipos'
 import { Bloco } from './Bloco'
 import { formatarNumero } from './formatos'
 import { COR_GRAFICO_RESULTADO_GPS, COR_GRAFICO_STATUS, COR_TOKEN, TICK } from './cores'
 
-/** Tipos que só existem em alertas do GPS: o resumo conta só denúncias de cidadão, então vêm sempre 0. */
-const TIPOS_SO_GPS: readonly Tipo[] = ['comboio', 'buraco']
 
 interface Item {
   chave: string
@@ -77,11 +75,11 @@ function BarrasHorizontais({ itens, rotuloAria, larguraEixo = 210 }: {
 }
 
 export function GraficoTipos({ resumo }: { resumo: Resumo }) {
-  const itens: Item[] = TIPOS.filter((t) => !TIPOS_SO_GPS.includes(t))
+  const itens: Item[] = TIPOS.filter((t) => (resumo.por_tipo[t] ?? 0) > 0)
     .map((t) => ({ chave: t, rotulo: ROTULO_TIPO[t], total: resumo.por_tipo[t] ?? 0, cor: COR_TOKEN.destaque }))
     .sort((a, b) => b.total - a.total)
   return (
-    <Bloco titulo="Denúncias por tipo" descricao="Relatos dos cidadãos, do mais ao menos frequente.">
+    <Bloco titulo="Por tipo" descricao="Relatos dos cidadãos e alertas do GPS, do mais ao menos frequente.">
       <BarrasHorizontais itens={itens} rotuloAria="Gráfico de barras: denúncias por tipo" />
     </Bloco>
   )

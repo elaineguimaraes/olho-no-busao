@@ -174,10 +174,13 @@ def test_cidadao_nao_cria_alerta(client, mudanca):
     assert client.post("/api/denuncias", json=corpo).status_code == 422
 
 
-def test_painel_ignora_alertas(client, base, alertas):  # noqa: F811
+def test_resumo_conta_alertas_e_ranking_nao(client, base, alertas):  # noqa: F811
+    # o resumo é a fila inteira (bate com a lista e com decisoes.csv), separado por origem
     r = client.get("/api/painel/resumo").json()
-    assert r["total"] == 4 and r["por_tipo"]["comboio"] == 0 and r["por_tipo"]["buraco"] == 0
-    assert sum(h["total"] for h in r["por_hora"]) == 4
+    assert r["por_origem"] == {"cidadao": 4, "gps": r["total"] - 4} and r["total"] > 4
+    assert r["por_tipo"]["comboio"] + r["por_tipo"]["buraco"] > 0
+    assert sum(h["total"] for h in r["por_hora"]) == r["total"]
+    # os rankings de "mais denunciadas" seguem só com denúncias de cidadãos
     linhas = {l["servico"] for l in client.get("/api/painel/ranking/linhas").json()}
     assert linhas == {"483", "006", "629"}
     veiculos = {v["id_veiculo"] for v in client.get("/api/painel/ranking/veiculos").json()}
