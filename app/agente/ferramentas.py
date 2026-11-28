@@ -196,6 +196,8 @@ def prever_chegada(stop_id: str, servico: str | None = None) -> dict:
                            "onibus": onibus[:MAX_ONIBUS]}
     if aovivo.modo() == "replay":
         out["aviso"] = AVISO_REPLAY
+    elif not onibus and aovivo.gps_fora():
+        out["aviso"] = AVISO_GPS_FORA_PREVISAO
     if not onibus:
         out["mensagem"] = "Sem ônibus no GPS agora vindo para esse ponto" + (f" na linha {servico}." if servico else ".")
     return out
@@ -244,8 +246,15 @@ def registrar_denuncia(tipo: str, servico: str, descricao: str = "", stop_id: st
         den_id, protocolo, status = den.id, den.protocolo, den.status.value
     verificacao.agendar_verificacao(den_id)
     logger.info("denúncia registrada pelo agente protocolo=%s tipo=%s canal=%s", protocolo, tipo, canal)
-    return {"protocolo": protocolo, "status": status}
+    out = {"protocolo": protocolo, "status": status}
+    if aovivo.modo() != "replay" and aovivo.gps_fora():
+        out["aviso"] = AVISO_GPS_FORA_DENUNCIA
+    return out
 
+
+AVISO_GPS_FORA_PREVISAO = "O GPS da SMTR está fora do ar agora: não consigo prever a chegada. Tente em alguns minutos."
+AVISO_GPS_FORA_DENUNCIA = ("Denúncia registrada. O GPS da SMTR está fora do ar agora: a conferência pelo GPS "
+                           "será feita automaticamente quando ele voltar.")
 
 _PROTOCOLO_CIDADAO = re.compile(r"^FO-[A-Z0-9]{6}$")
 

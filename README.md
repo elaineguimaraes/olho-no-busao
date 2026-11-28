@@ -7,10 +7,10 @@ O cidadão pergunta pelo WhatsApp ou pelo chat do site quando o próximo ônibus
 | | |
 | --- | --- |
 | **Time** | [PREENCHER: nome do time] |
-| **Integrantes** | Elaine Guimarães, [PREENCHER], [PREENCHER], [PREENCHER] |
+| **Integrantes** | Elaine Guimarães, Agatha Ribeiro, Tainá Reis e Mariana Turbiani |
 | **Trilha** | Prefeitura do Rio (Desafio 10, SMTR: Monitor Inteligente da Mobilidade) |
 | **Deploy** | [PREENCHER: https://...] |
-| **WhatsApp** | [PREENCHER: número ou link wa.me] |
+| **WhatsApp** | +55 21 99087-4921 ([wa.me/5521990874921](https://wa.me/5521990874921)) |
 | **Vídeo demo** | [PREENCHER: link, opcional] |
 
 Fonte dos dados de mobilidade: **SMTR, Prefeitura do Rio de Janeiro**.
@@ -19,7 +19,7 @@ Fonte dos dados de mobilidade: **SMTR, Prefeitura do Rio de Janeiro**.
 
 1. Abra **[PREENCHER: https://.../chat]**, toque em "Quando chega meu ônibus?" e depois em "Enviar minha localização". O atendente mostra o ponto mais perto, as linhas e quando chega o próximo ônibus.
 2. No mesmo chat, escreva "O 629 passou direto no meu ponto agora", responda o que ele perguntar, confirme e anote o protocolo (`FO-XXXXXX`).
-3. Abra **[PREENCHER: https://.../login]**, entre com o usuário de servidor que enviamos, vá em **Denúncias**, procure o seu protocolo e veja o que o GPS achou, a recomendação da IA e o botão de decisão.
+3. Abra **[PREENCHER: https://.../login]**, entre com o acesso de servidor que enviamos por canal privado, vá em **Denúncias**, procure o seu protocolo e veja o que o GPS achou, a recomendação da IA e o botão de decisão.
 
 O passo a passo completo está em [Como testar](#como-testar-jurado).
 
@@ -80,13 +80,13 @@ Abra **[PREENCHER: https://.../chat]**. É o mesmo atendente do WhatsApp, sem ca
 
 ### WhatsApp
 
-Mande "oi" para **[PREENCHER: número]**. A primeira resposta avisa: "Sua denúncia é anônima: não guardamos seu número." Os passos são os mesmos do chat web (no WhatsApp, use o clipe → Localização).
+Mande "oi" para **+55 21 99087-4921**. A primeira resposta avisa: "Sua denúncia é anônima: não guardamos seu número." Os passos são os mesmos do chat web (no WhatsApp, use o clipe → Localização).
 
 [PREENCHER: se o número for de teste da Meta, ele só responde a até 5 telefones cadastrados; nesse caso use o chat web, que roda o mesmo atendente]
 
 ### Portal do servidor
 
-Abra **[PREENCHER: https://.../login]** e entre com **e-mail e senha de servidor** ([PREENCHER: usuário enviado aos jurados por canal privado]). O login é pelo **Supabase Auth**; os usuários são criados só no painel do Supabase (não há cadastro aberto). A área do servidor fica em `/portal`; a página inicial (`/`), a consulta de protocolo (`/consulta`), o chat (`/chat`) e o WhatsApp são públicos e não pedem login. Nenhum dado de denúncia sai da API sem a sessão do servidor.
+Abra **[PREENCHER: https://.../login]** e entre com **e-mail e senha de servidor**. O acesso de demonstração foi enviado aos jurados por canal privado, junto com a entrega, como pedem as regras: o repositório é público e a senha não fica aqui. O login é pelo **Supabase Auth**; os usuários são criados só no painel do Supabase (não há cadastro aberto). A área do servidor fica em `/portal`; a página inicial (`/`), a consulta de protocolo (`/consulta`), o chat (`/chat`) e o WhatsApp são públicos e não pedem login. Nenhum dado de denúncia sai da API sem a sessão do servidor.
 
 1. **Painel** (`/portal`): denúncias por tipo, horário e situação, e ranking de linhas e ônibus. O filtro **"Incluir dados de demonstração"** vem ligado; desligue para ver só dados reais.
 2. **Denúncias** (lista): procure o protocolo que você gerou. Use o filtro de **origem** para ver também os **alertas do GPS** (protocolo `ev-NNNN`, selo "Alerta do GPS").
