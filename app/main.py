@@ -18,6 +18,10 @@ from app.whatsapp.webhook import router as whatsapp_router
 @asynccontextmanager
 async def lifespan(_: FastAPI):
     init_db()
+    if settings.app_env == "prod":
+        from app.motor import aovivo
+
+        aovivo.start()  # coleta do GPS da SMTR em segundo plano, não bloqueia a subida
     yield
 
 

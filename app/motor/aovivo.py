@@ -89,7 +89,6 @@ class Buffer:
 
     def adicionar(self, minuto_utc: str, itens: list[tuple[str, Registro]], stats: collections.Counter) -> None:
         with self._lock:
-            self.minutos.add(ts(minuto_utc))
             for vid, reg in itens:
                 regs = self._dados.setdefault(vid, {})
                 if reg.t in regs:
@@ -129,7 +128,11 @@ def baixar_minuto(cliente: httpx.Client, minuto_utc: str) -> tuple[list[dict], l
         params = {"minuto_utc": minuto_utc, "limit": 5000}
         if cursor:
             params["cursor"] = cursor
-        r = cliente.get(URL, params=params)
+        for tentativa in range(2):      # a API devolve 500 de vez em quando: uma nova tentativa rápida
+            r = cliente.get(URL, params=params)
+            if r.status_code < 500 or tentativa:
+                break
+            time.sleep(1)
         r.raise_for_status()
         j = r.json()
         registros += j.get("data") or []
@@ -178,6 +181,10 @@ class AoVivo:
                 continue
             self.buffer.adicionar(minuto, limpar_minuto(minuto, brutos, self.stats), self.stats)
             self.ultima_atualizacao = time.time()
+            # minuto vazio ou recente demais pode estar incompleto no servidor: baixa de novo na próxima rodada
+            # (repetidos são descartados pelo buffer)
+            if brutos and time.time() - m >= 120:
+                self.buffer.minutos.add(m)
             if pendentes:
                 log.info("GPS ao vivo %s: %d registros; fornecedores incompletos: %s", minuto, len(brutos), ", ".join(pendentes))
         self.buffer.podar(time.time())
