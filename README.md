@@ -6,7 +6,6 @@ O cidadão pergunta pelo WhatsApp ou pelo chat do site quando o próximo ônibus
 
 | | |
 | --- | --- |
-| **Time** | [PREENCHER: nome do time] |
 | **Integrantes** | Elaine Guimarães, Agatha Ribeiro, Tainá Reis e Mariana Turbiani |
 | **Trilha** | Prefeitura do Rio (Desafio 10, SMTR: Monitor Inteligente da Mobilidade) |
 | **Deploy** | [https://vps-testes-olho-no-busao.araxxs.easypanel.host](https://vps-testes-olho-no-busao.araxxs.easypanel.host) (atalho: https://tinyurl.com/olhonobusao) |
